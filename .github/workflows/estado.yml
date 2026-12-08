@@ -36,7 +36,6 @@ jobs:
             return horas > 0 ? `${horas}h ${mins}m` : `${mins}m`;
           }
 
-          // Fecha local YYYY-MM-DD en Nicaragua (UTC-6)
           function obtenerFechaLocal(ts) {
             const utc6 = new Date(ts - 6 * 60 * 60 * 1000);
             return utc6.toISOString().slice(0, 10);
@@ -104,25 +103,22 @@ jobs:
               } catch (e) {}
             }
 
-            // Reiniciar ranking semanal si cambió la semana (lunes)
             const semanaActual = obtenerInicioSemana(ahora);
             if (historial.semanaInicio !== semanaActual) {
               historial.semanaInicio = semanaActual;
               historial.tiempoSemanal = {};
             }
 
-            // Ejecutar ping TCP y consulta API en paralelo
             const [pingMs, res] = await Promise.all([
               medirPingTCP(process.env.SERVER_HOST, process.env.SERVER_PORT),
               fetch(`https://api.mcsrvstat.us/3/${serverAddress}`, {
-                headers: { "User-Agent": "DiscordStatusWebhook/2.2" }
+                headers: { "User-Agent": "DiscordStatusWebhook/2.3" }
               })
             ]);
 
             const data = await res.json();
             const estaOnline = Boolean(data.online);
 
-            // Borrar alerta temporal anterior si existe
             if (historial.alertaId) {
               try {
                 await fetch(`${process.env.WEBHOOK_URL}/messages/${historial.alertaId}`, {
@@ -132,7 +128,6 @@ jobs:
               historial.alertaId = null;
             }
 
-            // Detectar cambio de estado para Uptime y Alerta temporal
             if (historial.estadoAnterior !== null && historial.estadoAnterior !== estaOnline) {
               historial.desdeCuando = ahora;
               const textoAlerta = estaOnline
@@ -159,18 +154,15 @@ jobs:
             const online = estaOnline ? (data.players?.online ?? 0) : 0;
             const max = estaOnline ? (data.players?.max ?? 20) : 20;
 
-            // Actualizar récord de jugadores
             if (estaOnline && online > (historial.record?.cantidad ?? 0)) {
               historial.record = { cantidad: online, fecha: ahora };
             }
 
-            // Gestión de jugadores activos, rachas, tiempo semanal y recientes
             const visiblesActuales = estaOnline && Array.isArray(data.players?.list)
               ? data.players.list.map(p => p.name).filter(Boolean)
               : [];
             const setActuales = new Set(visiblesActuales);
 
-            // 1. Jugadores que salieron
             for (const [nombre, info] of Object.entries(historial.activos)) {
               const inicio = typeof info === "number" ? info : info.inicio;
               if (!setActuales.has(nombre)) {
@@ -184,13 +176,12 @@ jobs:
               }
             }
 
-            // 2. Jugadores que siguen o acaban de entrar + cálculo de racha
             for (const nombre of visiblesActuales) {
               const rachaPrev = historial.rachas[nombre];
               if (!rachaPrev) {
                 historial.rachas[nombre] = { dias: 1, ultimoDia: hoyStr };
               } else if (rachaPrev.ultimoDia === hoyStr) {
-                // Ya contó hoy
+                // Mismo día
               } else if (rachaPrev.ultimoDia === ayerStr) {
                 historial.rachas[nombre] = { dias: rachaPrev.dias + 1, ultimoDia: hoyStr };
               } else {
@@ -209,14 +200,12 @@ jobs:
               }
             }
 
-            // Limpiar rachas rotas
             for (const [nombre, rData] of Object.entries(historial.rachas)) {
               if (rData.ultimoDia !== hoyStr && rData.ultimoDia !== ayerStr) {
                 delete historial.rachas[nombre];
               }
             }
 
-            // Limpiar recientes (>24h, máx 4)
             const limite24h = 24 * 60 * 60 * 1000;
             historial.recientes = historial.recientes
               .filter(r => (ahora - r.salio) < limite24h)
@@ -224,7 +213,6 @@ jobs:
 
             fs.writeFileSync(archivoHistorial, JSON.stringify(historial, null, 2));
 
-            // Ambientación dinámica
             let colorEstado = 15158332;
             let fraseAmbiental = "*Frecuencia muerta. El servidor se encuentra apagado o reiniciando.*";
             let textoSenal = "`Sin respuesta`";
@@ -251,7 +239,7 @@ jobs:
               }
             }
 
-            const anchoInvisible = "\u2800".repeat(28);
+            const anchoInvisible = "\u2800".repeat(31);
 
             // EMBED 1 (ARRIBA): Banner superior
             const embedBanner = {
@@ -259,7 +247,7 @@ jobs:
               image: { url: process.env.BANNER_URL }
             };
 
-            // EMBED 2 (CENTRO): Bitácora (Recientes + Top Semanal + Récord)
+            // EMBED 2 (CENTRO): Recientes arriba a ancho completo + Top y Récord en 2 columnas
             const textoRecientes = historial.recientes.length > 0
               ? historial.recientes.map(r => {
                   const unixSeg = Math.floor(r.salio / 1000);
@@ -290,22 +278,27 @@ jobs:
                 {
                   name: "🕒 Recientes (24h)",
                   value: textoRecientes,
-                  inline: true
+                  inline: false
                 },
                 {
-                  name: "🎖️ Top Activos (Semana)",
+                  name: `\u200B\n🎖️ Top Activos (Semana)`,
                   value: textoTop,
                   inline: true
                 },
                 {
-                  name: "🏆 Récord",
-                  value: `**${recordCant}** / ${max}\n<t:${recordUnix}:R>\n${anchoInvisible}`,
+                  name: `\u200B\n🏆 Récord`,
+                  value: `**${recordCant}** / ${max} (<t:${recordUnix}:R>)`,
                   inline: true
+                },
+                {
+                  name: "\u200B",
+                  value: anchoInvisible,
+                  inline: false
                 }
               ]
             };
 
-            // EMBED 3 (ABAJO — PRINCIPAL EN CELULAR): Estado, Jugadores y Conectados ahora
+            // EMBED 3 (ABAJO): Estado, Jugadores y Conectados ahora
             const totalBloques = 8;
             const llenos = max > 0 ? Math.min(totalBloques, Math.round((online / max) * totalBloques)) : 0;
             const barra = "🟩".repeat(llenos) + "⬛".repeat(totalBloques - llenos);
@@ -374,5 +367,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add historial.json
-          git diff --staged --quiet || git commit -m "Reordenar bloques para móvil [skip ci]"
+          git diff --staged --quiet || git commit -m "Ajustar diseño y alineación de bloques [skip ci]"
           git push
