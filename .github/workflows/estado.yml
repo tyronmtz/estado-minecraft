@@ -15,55 +15,155 @@ jobs:
       - name: Descargar repositorio e historial
         uses: actions/checkout@v4
 
-      - name: Consultar API, actualizar historial y editar Webhook
+      - name: Telemetría completa y actualización de panel
         env:
           WEBHOOK_URL: ${{ secrets.WEBHOOK_URL }}
           MESSAGE_ID: ${{ secrets.MESSAGE_ID }}
-          SERVER_IP: "172.96.12.84:26002"
+          SERVER_HOST: "172.96.12.84"
+          SERVER_PORT: "26002"
           BANNER_URL: "https://i.ibb.co/7JzSfdY5/dez.png"
         run: |
           node -e '
           const fs = require("fs");
+          const net = require("net");
 
           function formatearDuracion(ms) {
             const minsTotales = Math.max(1, Math.floor(ms / 60000));
-            const horas = Math.floor(minsTotales / 60);
+            const dias = Math.floor(minsTotales / 1440);
+            const horas = Math.floor((minsTotales % 1440) / 60);
             const mins = minsTotales % 60;
+            if (dias > 0) return `${dias}d ${horas}h`;
             return horas > 0 ? `${horas}h ${mins}m` : `${mins}m`;
+          }
+
+          function obtenerInicioSemana(ts) {
+            const d = new Date(ts);
+            const dia = d.getUTCDay(); // 0 = Domingo, 1 = Lunes
+            const diff = d.getUTCDate() - dia + (dia === 0 ? -6 : 1);
+            const lunes = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), diff, 0, 0, 0));
+            return lunes.getTime();
+          }
+
+          function medirPingTCP(host, port, timeout = 3500) {
+            return new Promise((resolve) => {
+              const inicio = process.hrtime.bigint();
+              const socket = new net.Socket();
+              socket.setTimeout(timeout);
+
+              socket.on("connect", () => {
+                const fin = process.hrtime.bigint();
+                const ms = Math.round(Number(fin - inicio) / 1e6);
+                socket.destroy();
+                resolve(ms);
+              });
+
+              socket.on("timeout", () => {
+                socket.destroy();
+                resolve(null);
+              });
+
+              socket.on("error", () => {
+                socket.destroy();
+                resolve(null);
+              });
+
+              socket.connect(Number(port), host);
+            });
           }
 
           (async () => {
             const ahora = Date.now();
+            const serverAddress = `${process.env.SERVER_HOST}:${process.env.SERVER_PORT}`;
             const archivoHistorial = "historial.json";
 
-            // Cargar historial previo si existe
-            let historial = { activos: {}, recientes: [] };
+            // Cargar historial previo
+            let historial = {
+              estadoAnterior: null,
+              desdeCuando: ahora,
+              alertaId: null,
+              record: { cantidad: 0, fecha: ahora },
+              semanaInicio: obtenerInicioSemana(ahora),
+              tiempoSemanal: {},
+              activos: {},
+              recientes: []
+            };
+
             if (fs.existsSync(archivoHistorial)) {
               try {
-                historial = JSON.parse(fs.readFileSync(archivoHistorial, "utf8"));
-                if (!historial.activos) historial.activos = {};
-                if (!historial.recientes) historial.recientes = [];
-              } catch (e) {
-                historial = { activos: {}, recientes: [] };
-              }
+                const cargado = JSON.parse(fs.readFileSync(archivoHistorial, "utf8"));
+                historial = { ...historial, ...cargado };
+              } catch (e) {}
             }
 
-            const res = await fetch(`https://api.mcsrvstat.us/3/${process.env.SERVER_IP}`, {
-              headers: { "User-Agent": "DiscordStatusWebhook/1.0" }
-            });
+            // Reiniciar ranking semanal si cambió la semana (lunes UTC)
+            const semanaActual = obtenerInicioSemana(ahora);
+            if (historial.semanaInicio !== semanaActual) {
+              historial.semanaInicio = semanaActual;
+              historial.tiempoSemanal = {};
+            }
+
+            // Ejecutar ping TCP y consulta API en paralelo
+            const [pingMs, res] = await Promise.all([
+              medirPingTCP(process.env.SERVER_HOST, process.env.SERVER_PORT),
+              fetch(`https://api.mcsrvstat.us/3/${serverAddress}`, {
+                headers: { "User-Agent": "DiscordStatusWebhook/2.0" }
+              })
+            ]);
+
             const data = await res.json();
+            const estaOnline = Boolean(data.online);
 
-            const colorEstado = data.online ? 2345329 : 15158332;
-            const anchoInvisible = "\u2800".repeat(28);
+            // Borrar alerta temporal de la ejecución anterior si existe
+            if (historial.alertaId) {
+              try {
+                await fetch(`${process.env.WEBHOOK_URL}/messages/${historial.alertaId}`, {
+                  method: "DELETE"
+                });
+              } catch (e) {}
+              historial.alertaId = null;
+            }
 
-            // Actualizar tiempos de sesión y recientes
-            const visiblesActuales = data.online && Array.isArray(data.players?.list)
+            // Detectar cambio de estado para Uptime y Alerta temporal
+            if (historial.estadoAnterior !== null && historial.estadoAnterior !== estaOnline) {
+              historial.desdeCuando = ahora;
+              const textoAlerta = estaOnline
+                ? "🟢 **Transmisión restablecida:** El servidor **DELTA ZONE** vuelve a estar en línea."
+                : "🔴 **Señal perdida:** El servidor **DELTA ZONE** se ha desconectado o entró en mantenimiento.";
+
+              try {
+                const resAlerta = await fetch(`${process.env.WEBHOOK_URL}?wait=true`, {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ content: textoAlerta })
+                });
+                if (resAlerta.ok) {
+                  const dataAlerta = await resAlerta.json();
+                  historial.alertaId = dataAlerta.id;
+                }
+              } catch (e) {}
+            } else if (historial.estadoAnterior === null) {
+              historial.desdeCuando = ahora;
+            }
+            historial.estadoAnterior = estaOnline;
+
+            const duracionEstado = formatearDuracion(ahora - historial.desdeCuando);
+            const online = estaOnline ? (data.players?.online ?? 0) : 0;
+            const max = estaOnline ? (data.players?.max ?? 20) : 20;
+
+            // Actualizar récord de jugadores
+            if (estaOnline && online > (historial.record?.cantidad ?? 0)) {
+              historial.record = { cantidad: online, fecha: ahora };
+            }
+
+            // Gestión de jugadores activos, tiempo semanal y recientes
+            const visiblesActuales = estaOnline && Array.isArray(data.players?.list)
               ? data.players.list.map(p => p.name).filter(Boolean)
               : [];
             const setActuales = new Set(visiblesActuales);
 
-            // 1. Detectar jugadores que salieron y moverlos a recientes
-            for (const [nombre, inicio] of Object.entries(historial.activos)) {
+            // 1. Jugadores que salieron
+            for (const [nombre, info] of Object.entries(historial.activos)) {
+              const inicio = typeof info === "number" ? info : info.inicio;
               if (!setActuales.has(nombre)) {
                 historial.recientes = historial.recientes.filter(r => r.nombre !== nombre);
                 historial.recientes.unshift({
@@ -75,126 +175,163 @@ jobs:
               }
             }
 
-            // 2. Registrar entrada de nuevos jugadores conectados
+            // 2. Jugadores que siguen o acaban de entrar
             for (const nombre of visiblesActuales) {
               if (!historial.activos[nombre]) {
-                historial.activos[nombre] = ahora;
+                historial.activos[nombre] = { inicio: ahora, ultimaVez: ahora };
+              } else {
+                const prev = typeof historial.activos[nombre] === "number"
+                  ? { inicio: historial.activos[nombre], ultimaVez: ahora }
+                  : historial.activos[nombre];
+                const delta = Math.max(0, ahora - prev.ultimaVez);
+                historial.tiempoSemanal[nombre] = (historial.tiempoSemanal[nombre] || 0) + delta;
+                historial.activos[nombre] = { inicio: prev.inicio, ultimaVez: ahora };
               }
             }
 
-            // 3. Limpiar recientes de más de 24 horas y dejar máximo 5
+            // Limpiar recientes (>24h, máx 4)
             const limite24h = 24 * 60 * 60 * 1000;
             historial.recientes = historial.recientes
               .filter(r => (ahora - r.salio) < limite24h)
-              .slice(0, 5);
+              .slice(0, 4);
 
-            // Guardar historial actualizado en disco
             fs.writeFileSync(archivoHistorial, JSON.stringify(historial, null, 2));
 
-            // Construir Embed 1: Banner
+            // Ambientación dinámica (color + mensaje de radio)
+            let colorEstado = 15158332; // Rojo apagado
+            let fraseAmbiental = "*Frecuencia muerta. El servidor se encuentra apagado o reiniciando.*";
+            let textoSenal = "`Sin respuesta`";
+
+            if (estaOnline) {
+              const latenciaTxt = pingMs !== null ? `${pingMs} ms` : "Activa";
+              if (pingMs !== null && pingMs > 220) {
+                colorEstado = 15105570; // Ámbar por latencia alta
+                textoSenal = `\`${latenciaTxt} (Carga alta)\``;
+              } else if (online >= 5) {
+                colorEstado = 2345329; // Verde brillante (alta actividad)
+                textoSenal = `\`${latenciaTxt} • Estable\``;
+              } else {
+                colorEstado = 5598765; // Verde oliva táctico (calma/vacío)
+                textoSenal = `\`${latenciaTxt} • Estable\``;
+              }
+
+              if (online === 0) {
+                fraseAmbiental = "*Perímetro despejado. Ningún sobreviviente transmitiendo en la zona.*";
+              } else if (online < 5) {
+                fraseAmbiental = "*Señal de radio activa. Pocos sobrevivientes explorando el sector.*";
+              } else {
+                fraseAmbiental = "*Alta actividad detectada en Zona Delta. Mantente alerta.*";
+              }
+            }
+
+            const anchoInvisible = "\u2800".repeat(28);
+
+            // EMBED 1: Banner superior
             const embedBanner = {
               color: colorEstado,
-              image: {
-                url: process.env.BANNER_URL
-              }
+              image: { url: process.env.BANNER_URL }
             };
 
-            // Construir Embed 2: Información
-            let embedInfo;
+            // EMBED 2: Telemetría y Conectados ahora
+            const totalBloques = 8;
+            const llenos = max > 0 ? Math.min(totalBloques, Math.round((online / max) * totalBloques)) : 0;
+            const barra = "🟩".repeat(llenos) + "⬛".repeat(totalBloques - llenos);
+
+            const recordCant = historial.record?.cantidad ?? online;
+            const recordUnix = Math.floor((historial.record?.fecha ?? ahora) / 1000);
+
+            let listaConectados = "";
+            if (estaOnline && online > 0) {
+              const visibles = visiblesActuales.map(nombre => {
+                const inicio = typeof historial.activos[nombre] === "number"
+                  ? historial.activos[nombre]
+                  : historial.activos[nombre].inicio;
+                const tiempo = formatearDuracion(ahora - inicio);
+                return `\`•\` **${nombre}** — \`${tiempo}\``;
+              });
+              const ocultosCount = Math.max(0, online - visibles.length);
+              const ocultos = Array.from({ length: ocultosCount }, () => "`•` **Anónimo**");
+              const todos = [...visibles, ...ocultos];
+              listaConectados = todos.slice(0, 12).join("\n") + (todos.length > 12 ? `\n*... y ${todos.length - 12} más*` : "");
+            } else if (estaOnline) {
+              listaConectados = "*Nadie conectado en este momento.*";
+            } else {
+              listaConectados = "*Desconectado.*";
+            }
+
+            const embedTelemetria = {
+              color: colorEstado,
+              title: estaOnline ? "🟢 SERVIDOR EN LÍNEA" : "🔴 SERVIDOR APAGADO",
+              description: `${fraseAmbiental}`,
+              fields: [
+                {
+                  name: "📡 Señal y Tiempo",
+                  value: `${textoSenal}\n⏱️ \`${duracionEstado}\``,
+                  inline: true
+                },
+                {
+                  name: "👥 Jugadores",
+                  value: `**${online}** / ${max}\n${barra}`,
+                  inline: true
+                },
+                {
+                  name: "🏆 Récord",
+                  value: `**${recordCant}** / ${max}\n<t:${recordUnix}:R>`,
+                  inline: true
+                },
+                {
+                  name: `\u200B\n📋 Conectados (${online})`,
+                  value: listaConectados,
+                  inline: false
+                }
+              ]
+            };
+
+            // EMBED 3: Bitácora (Recientes + Top Semanal)
             const textoRecientes = historial.recientes.length > 0
               ? historial.recientes.map(r => {
-                  const unixSegundos = Math.floor(r.salio / 1000);
-                  return `\`•\` **${r.nombre}** — <t:${unixSegundos}:R>`;
+                  const unixSeg = Math.floor(r.salio / 1000);
+                  return `\`•\` **${r.nombre}** — <t:${unixSeg}:R>`;
                 }).join("\n")
-              : "*Sin actividad reciente en las últimas 24h.*";
+              : "*Sin salidas en 24h.*";
 
-            if (data.online) {
-              const online = data.players?.online ?? 0;
-              const max = data.players?.max ?? 0;
+            const medallas = ["🥇", "🥈", "🥉"];
+            const topRanking = Object.entries(historial.tiempoSemanal)
+              .filter(([, ms]) => ms >= 60000)
+              .sort((a, b) => b[1] - a[1])
+              .slice(0, 3);
 
-              const totalBloques = 8;
-              const llenos = max > 0 ? Math.min(totalBloques, Math.round((online / max) * totalBloques)) : 0;
-              const barra = "🟩".repeat(llenos) + "⬛".repeat(totalBloques - llenos);
+            const textoTop = topRanking.length > 0
+              ? topRanking.map(([nombre, ms], idx) => `${medallas[idx]} **${nombre}** — \`${formatearDuracion(ms)}\``).join("\n")
+              : "*Acumulando horas de esta semana...*";
 
-              let lista = "";
-              if (online > 0) {
-                const visibles = visiblesActuales.map(nombre => {
-                  const tiempo = formatearDuracion(ahora - historial.activos[nombre]);
-                  return `\`•\` **${nombre}** — \`${tiempo}\``;
-                });
-                const ocultosCount = Math.max(0, online - visibles.length);
-                const ocultos = Array.from({ length: ocultosCount }, () => "`•` **Anónimo**");
-
-                const todos = [...visibles, ...ocultos];
-                const mostrar = todos.slice(0, 12);
-                lista = mostrar.join("\n") + (todos.length > 12 ? `\n*... y ${todos.length - 12} más*` : "");
-              } else {
-                lista = "*Ningún sobreviviente conectado en este momento.*";
-              }
-
-              embedInfo = {
-                color: colorEstado,
-                title: "🟢 SERVIDOR EN LÍNEA",
-                fields: [
-                  {
-                    name: "📡 Estado",
-                    value: "`Activo y estable`",
-                    inline: true
-                  },
-                  {
-                    name: "👥 Jugadores",
-                    value: `**${online}** / ${max}\n${barra}`,
-                    inline: true
-                  },
-                  {
-                    name: `\u200B\n📋 Conectados (${online})`,
-                    value: lista,
-                    inline: false
-                  },
-                  {
-                    name: `\u200B\n🕒 Recientemente conectados`,
-                    value: `${textoRecientes}\n${anchoInvisible}`,
-                    inline: false
-                  }
-                ],
-                footer: {
-                  text: "Última verificación"
+            const embedBitacora = {
+              color: colorEstado,
+              fields: [
+                {
+                  name: "🕒 Recientes (24h)",
+                  value: textoRecientes,
+                  inline: true
                 },
-                timestamp: new Date().toISOString()
-              };
-            } else {
-              embedInfo = {
-                color: colorEstado,
-                title: "🔴 SERVIDOR APAGADO",
-                description: `*El servidor se encuentra fuera de línea, en mantenimiento o reiniciándose.*`,
-                fields: [
-                  {
-                    name: "📡 Estado",
-                    value: "`Sin conexión`",
-                    inline: true
-                  },
-                  {
-                    name: "👥 Jugadores",
-                    value: "`0 / 0`",
-                    inline: true
-                  },
-                  {
-                    name: `\u200B\n🕒 Recientemente conectados`,
-                    value: `${textoRecientes}\n${anchoInvisible}`,
-                    inline: false
-                  }
-                ],
-                footer: {
-                  text: "Última verificación"
-                },
-                timestamp: new Date().toISOString()
-              };
-            }
+                {
+                  name: "🎖️ Top Activos (Semana)",
+                  value: `${textoTop}\n${anchoInvisible}`,
+                  inline: true
+                }
+              ],
+              footer: {
+                text: "Última verificación"
+              },
+              timestamp: new Date().toISOString()
+            };
 
             await fetch(`${process.env.WEBHOOK_URL}/messages/${process.env.MESSAGE_ID}`, {
               method: "PATCH",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ content: "", embeds: [embedBanner, embedInfo] })
+              body: JSON.stringify({
+                content: "",
+                embeds: [embedBanner, embedTelemetria, embedBitacora]
+              })
             });
           })();
           '
@@ -204,5 +341,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add historial.json
-          git diff --staged --quiet || git commit -m "Actualizar historial de jugadores [skip ci]"
+          git diff --staged --quiet || git commit -m "Actualizar telemetría [skip ci]"
           git push
