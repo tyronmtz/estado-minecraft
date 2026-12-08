@@ -1,4 +1,13 @@
 {
+  "estadoAnterior": true,
+  "desdeCuando": 1796756169800,
+  "alertaId": null,
+  "record": {
+    "cantidad": 0,
+    "fecha": 1796756169800
+  },
+  "semanaInicio": 1796601600000,
+  "tiempoSemanal": {},
   "activos": {},
   "recientes": [
     {
