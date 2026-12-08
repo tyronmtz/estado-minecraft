@@ -1,8 +1,11 @@
 {
-  "activos": {
-    "pato1234": 1796731690712
-  },
+  "activos": {},
   "recientes": [
+    {
+      "nombre": "pato1234",
+      "salio": 1796732712804,
+      "duracionMs": 1022092
+    },
     {
       "nombre": "Ceramochis",
       "salio": 1796720651211,
