@@ -1,0 +1,60 @@
+name: Actualizar Estado Minecraft
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Consultar API y editar Webhook
+        env:
+          WEBHOOK_URL: ${{ secrets.WEBHOOK_URL }}
+          MESSAGE_ID: ${{ secrets.MESSAGE_ID }}
+          SERVER_IP: "172.96.12.84:26002"
+        run: |
+          node -e '
+          (async () => {
+            const res = await fetch(`https://api.mcsrvstat.us/3/${process.env.SERVER_IP}`, {
+              headers: { "User-Agent": "DiscordStatusWebhook/1.0" }
+            });
+            const data = await res.json();
+
+            let embed;
+            if (data.online) {
+              const lista = data.players?.list?.length
+                ? data.players.list.map(p => `• \`${p.name}\``).join("\n")
+                : "*Nadie conectado en este momento.*";
+
+              embed = {
+                color: 3066993,
+                title: "🟢 Servidor En Línea",
+                thumbnail: { url: `https://api.mcsrvstat.us/icon/${process.env.SERVER_IP}` },
+                fields: [
+                  { name: "Dirección", value: `\`${process.env.SERVER_IP}\``, inline: true },
+                  { name: "Jugadores", value: `**${data.players.online} / ${data.players.max}**`, inline: true },
+                  { name: "Versión", value: data.version || "Desconocida", inline: true },
+                  { name: "Conectados ahora", value: lista }
+                ],
+                footer: { text: "Actualizado automáticamente" },
+                timestamp: new Date().toISOString()
+              };
+            } else {
+              embed = {
+                color: 15158332,
+                title: "🔴 Servidor Apagado",
+                description: `No hay conexión con \`${process.env.SERVER_IP}\`. Puede estar reiniciándose o fuera de línea.`,
+                footer: { text: "Actualizado automáticamente" },
+                timestamp: new Date().toISOString()
+              };
+            }
+
+            await fetch(`${process.env.WEBHOOK_URL}/messages/${process.env.MESSAGE_ID}`, {
+              method: "PATCH",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ content: "", embeds: [embed] })
+            });
+          })();
+          '
