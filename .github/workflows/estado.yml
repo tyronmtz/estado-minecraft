@@ -24,6 +24,7 @@ jobs:
             const data = await res.json();
 
             const colorEstado = data.online ? 2345329 : 15158332;
+            const anchoInvisible = "\u2800".repeat(28);
 
             // Embed 1: Banner superior
             const embedBanner = {
@@ -33,18 +34,18 @@ jobs:
               }
             };
 
-            // Embed 2: Datos del servidor debajo
+            // Embed 2: Estado protagonista + Jugadores
             let embedInfo;
             if (data.online) {
               const online = data.players?.online ?? 0;
               const max = data.players?.max ?? 0;
 
-              // Barra visual de 8 bloques en una sola línea
+              // Barra visual de 8 bloques
               const totalBloques = 8;
               const llenos = max > 0 ? Math.min(totalBloques, Math.round((online / max) * totalBloques)) : 0;
               const barra = "🟩".repeat(llenos) + "⬛".repeat(totalBloques - llenos);
 
-              // Lista de jugadores + relleno de "Anónimo" por los ocultos
+              // Lista de jugadores + relleno de "Anónimo"
               let lista = "";
               if (online > 0) {
                 const visibles = (data.players?.list || []).map(p => `\`•\` **${p.name || "Anónimo"}**`);
@@ -60,29 +61,21 @@ jobs:
 
               embedInfo = {
                 color: colorEstado,
-                author: {
-                  name: "ESTADO DEL SERVIDOR • EN LÍNEA",
-                  icon_url: `https://api.mcsrvstat.us/icon/${process.env.SERVER_IP}`
-                },
+                title: "🟢 SERVIDOR EN LÍNEA",
                 fields: [
+                  {
+                    name: "📡 Estado",
+                    value: "`Activo y estable`",
+                    inline: true
+                  },
                   {
                     name: "👥 Jugadores",
                     value: `**${online}** / ${max}\n${barra}`,
                     inline: true
                   },
                   {
-                    name: "⚙️ Versión",
-                    value: `\`${data.version || "1.20.1"}\``,
-                    inline: true
-                  },
-                  {
-                    name: "📡 Señal",
-                    value: "`Estable`",
-                    inline: true
-                  },
-                  {
                     name: `\u200B\n📋 Conectados (${online})`,
-                    value: lista,
+                    value: `${lista}\n${anchoInvisible}`,
                     inline: false
                   }
                 ],
@@ -94,20 +87,17 @@ jobs:
             } else {
               embedInfo = {
                 color: colorEstado,
-                author: {
-                  name: "ESTADO DEL SERVIDOR • FUERA DE LÍNEA",
-                  icon_url: `https://api.mcsrvstat.us/icon/${process.env.SERVER_IP}`
-                },
-                description: `*El servidor se encuentra actualmente fuera de línea, en mantenimiento o reiniciándose.*`,
+                title: "🔴 SERVIDOR APAGADO",
+                description: `*El servidor se encuentra fuera de línea, en mantenimiento o reiniciándose.*\n${anchoInvisible}`,
                 fields: [
                   {
-                    name: "👥 Jugadores",
-                    value: "`0 / 0`",
+                    name: "📡 Estado",
+                    value: "`Sin conexión`",
                     inline: true
                   },
                   {
-                    name: "📡 Señal",
-                    value: "`Sin respuesta`",
+                    name: "👥 Jugadores",
+                    value: "`0 / 0`",
                     inline: true
                   }
                 ],
