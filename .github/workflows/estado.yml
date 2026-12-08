@@ -14,7 +14,7 @@ jobs:
           WEBHOOK_URL: ${{ secrets.WEBHOOK_URL }}
           MESSAGE_ID: ${{ secrets.MESSAGE_ID }}
           SERVER_IP: "172.96.12.84:26002"
-          BANNER_URL: "https://cdnb.artstation.com/p/assets/images/images/084/227/451/large/maksat-zombie-apocalypse-1.jpg"
+          BANNER_URL: "https://i.ibb.co/7JzSfdY5/dez.png"
         run: |
           node -e '
           (async () => {
@@ -23,7 +23,18 @@ jobs:
             });
             const data = await res.json();
 
-            let embed;
+            const colorEstado = data.online ? 2345329 : 15158332;
+
+            // Embed 1: Banner superior
+            const embedBanner = {
+              color: colorEstado,
+              image: {
+                url: process.env.BANNER_URL
+              }
+            };
+
+            // Embed 2: Datos del servidor debajo
+            let embedInfo;
             if (data.online) {
               const online = data.players?.online ?? 0;
               const max = data.players?.max ?? 0;
@@ -33,7 +44,7 @@ jobs:
               const llenos = max > 0 ? Math.min(totalBloques, Math.round((online / max) * totalBloques)) : 0;
               const barra = "🟩".repeat(llenos) + "⬛".repeat(totalBloques - llenos);
 
-              // Lógica de jugadores + relleno de "Anónimo" por los ocultos
+              // Lista de jugadores + relleno de "Anónimo" por los ocultos
               let lista = "";
               if (online > 0) {
                 const visibles = (data.players?.list || []).map(p => `\`•\` **${p.name || "Anónimo"}**`);
@@ -47,8 +58,8 @@ jobs:
                 lista = "*Ningún sobreviviente conectado en este momento.*";
               }
 
-              embed = {
-                color: 2345329,
+              embedInfo = {
+                color: colorEstado,
                 author: {
                   name: "ESTADO DEL SERVIDOR • EN LÍNEA",
                   icon_url: `https://api.mcsrvstat.us/icon/${process.env.SERVER_IP}`
@@ -75,17 +86,14 @@ jobs:
                     inline: false
                   }
                 ],
-                image: {
-                  url: process.env.BANNER_URL
-                },
                 footer: {
                   text: "Última verificación"
                 },
                 timestamp: new Date().toISOString()
               };
             } else {
-              embed = {
-                color: 15158332,
+              embedInfo = {
+                color: colorEstado,
                 author: {
                   name: "ESTADO DEL SERVIDOR • FUERA DE LÍNEA",
                   icon_url: `https://api.mcsrvstat.us/icon/${process.env.SERVER_IP}`
@@ -103,9 +111,6 @@ jobs:
                     inline: true
                   }
                 ],
-                image: {
-                  url: process.env.BANNER_URL
-                },
                 footer: {
                   text: "Última verificación"
                 },
@@ -116,7 +121,7 @@ jobs:
             await fetch(`${process.env.WEBHOOK_URL}/messages/${process.env.MESSAGE_ID}`, {
               method: "PATCH",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ content: "", embeds: [embed] })
+              body: JSON.stringify({ content: "", embeds: [embedBanner, embedInfo] })
             });
           })();
           '
