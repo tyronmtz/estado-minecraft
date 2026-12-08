@@ -1,7 +1,12 @@
 {
   "activos": {
-    "Ceramochis": 1796718014589,
-    "EthanMiller": 1796718014589
+    "Ceramochis": 1796718014589
   },
-  "recientes": []
+  "recientes": [
+    {
+      "nombre": "EthanMiller",
+      "salio": 1796718188659,
+      "duracionMs": 174070
+    }
+  ]
 }
