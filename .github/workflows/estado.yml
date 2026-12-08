@@ -5,11 +5,17 @@ on:
     - cron: '*/5 * * * *'
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   ping:
     runs-on: ubuntu-latest
     steps:
-      - name: Consultar API y editar Webhook
+      - name: Descargar repositorio e historial
+        uses: actions/checkout@v4
+
+      - name: Consultar API, actualizar historial y editar Webhook
         env:
           WEBHOOK_URL: ${{ secrets.WEBHOOK_URL }}
           MESSAGE_ID: ${{ secrets.MESSAGE_ID }}
@@ -17,7 +23,31 @@ jobs:
           BANNER_URL: "https://i.ibb.co/7JzSfdY5/dez.png"
         run: |
           node -e '
+          const fs = require("fs");
+
+          function formatearDuracion(ms) {
+            const minsTotales = Math.max(1, Math.floor(ms / 60000));
+            const horas = Math.floor(minsTotales / 60);
+            const mins = minsTotales % 60;
+            return horas > 0 ? `${horas}h ${mins}m` : `${mins}m`;
+          }
+
           (async () => {
+            const ahora = Date.now();
+            const archivoHistorial = "historial.json";
+
+            // Cargar historial previo si existe
+            let historial = { activos: {}, recientes: [] };
+            if (fs.existsSync(archivoHistorial)) {
+              try {
+                historial = JSON.parse(fs.readFileSync(archivoHistorial, "utf8"));
+                if (!historial.activos) historial.activos = {};
+                if (!historial.recientes) historial.recientes = [];
+              } catch (e) {
+                historial = { activos: {}, recientes: [] };
+              }
+            }
+
             const res = await fetch(`https://api.mcsrvstat.us/3/${process.env.SERVER_IP}`, {
               headers: { "User-Agent": "DiscordStatusWebhook/1.0" }
             });
@@ -26,7 +56,42 @@ jobs:
             const colorEstado = data.online ? 2345329 : 15158332;
             const anchoInvisible = "\u2800".repeat(28);
 
-            // Embed 1: Banner superior
+            // Actualizar tiempos de sesión y recientes
+            const visiblesActuales = data.online && Array.isArray(data.players?.list)
+              ? data.players.list.map(p => p.name).filter(Boolean)
+              : [];
+            const setActuales = new Set(visiblesActuales);
+
+            // 1. Detectar jugadores que salieron y moverlos a recientes
+            for (const [nombre, inicio] of Object.entries(historial.activos)) {
+              if (!setActuales.has(nombre)) {
+                historial.recientes = historial.recientes.filter(r => r.nombre !== nombre);
+                historial.recientes.unshift({
+                  nombre,
+                  salio: ahora,
+                  duracionMs: ahora - inicio
+                });
+                delete historial.activos[nombre];
+              }
+            }
+
+            // 2. Registrar entrada de nuevos jugadores conectados
+            for (const nombre of visiblesActuales) {
+              if (!historial.activos[nombre]) {
+                historial.activos[nombre] = ahora;
+              }
+            }
+
+            // 3. Limpiar recientes de más de 24 horas y dejar máximo 5
+            const limite24h = 24 * 60 * 60 * 1000;
+            historial.recientes = historial.recientes
+              .filter(r => (ahora - r.salio) < limite24h)
+              .slice(0, 5);
+
+            // Guardar historial actualizado en disco
+            fs.writeFileSync(archivoHistorial, JSON.stringify(historial, null, 2));
+
+            // Construir Embed 1: Banner
             const embedBanner = {
               color: colorEstado,
               image: {
@@ -34,24 +99,32 @@ jobs:
               }
             };
 
-            // Embed 2: Estado protagonista + Jugadores
+            // Construir Embed 2: Información
             let embedInfo;
+            const textoRecientes = historial.recientes.length > 0
+              ? historial.recientes.map(r => {
+                  const unixSegundos = Math.floor(r.salio / 1000);
+                  return `\`•\` **${r.nombre}** — <t:${unixSegundos}:R>`;
+                }).join("\n")
+              : "*Sin actividad reciente en las últimas 24h.*";
+
             if (data.online) {
               const online = data.players?.online ?? 0;
               const max = data.players?.max ?? 0;
 
-              // Barra visual de 8 bloques
               const totalBloques = 8;
               const llenos = max > 0 ? Math.min(totalBloques, Math.round((online / max) * totalBloques)) : 0;
               const barra = "🟩".repeat(llenos) + "⬛".repeat(totalBloques - llenos);
 
-              // Lista de jugadores + relleno de "Anónimo"
               let lista = "";
               if (online > 0) {
-                const visibles = (data.players?.list || []).map(p => `\`•\` **${p.name || "Anónimo"}**`);
+                const visibles = visiblesActuales.map(nombre => {
+                  const tiempo = formatearDuracion(ahora - historial.activos[nombre]);
+                  return `\`•\` **${nombre}** — \`${tiempo}\``;
+                });
                 const ocultosCount = Math.max(0, online - visibles.length);
                 const ocultos = Array.from({ length: ocultosCount }, () => "`•` **Anónimo**");
-                
+
                 const todos = [...visibles, ...ocultos];
                 const mostrar = todos.slice(0, 12);
                 lista = mostrar.join("\n") + (todos.length > 12 ? `\n*... y ${todos.length - 12} más*` : "");
@@ -75,7 +148,12 @@ jobs:
                   },
                   {
                     name: `\u200B\n📋 Conectados (${online})`,
-                    value: `${lista}\n${anchoInvisible}`,
+                    value: lista,
+                    inline: false
+                  },
+                  {
+                    name: `\u200B\n🕒 Recientemente conectados`,
+                    value: `${textoRecientes}\n${anchoInvisible}`,
                     inline: false
                   }
                 ],
@@ -88,7 +166,7 @@ jobs:
               embedInfo = {
                 color: colorEstado,
                 title: "🔴 SERVIDOR APAGADO",
-                description: `*El servidor se encuentra fuera de línea, en mantenimiento o reiniciándose.*\n${anchoInvisible}`,
+                description: `*El servidor se encuentra fuera de línea, en mantenimiento o reiniciándose.*`,
                 fields: [
                   {
                     name: "📡 Estado",
@@ -99,6 +177,11 @@ jobs:
                     name: "👥 Jugadores",
                     value: "`0 / 0`",
                     inline: true
+                  },
+                  {
+                    name: `\u200B\n🕒 Recientemente conectados`,
+                    value: `${textoRecientes}\n${anchoInvisible}`,
+                    inline: false
                   }
                 ],
                 footer: {
@@ -115,3 +198,11 @@ jobs:
             });
           })();
           '
+
+      - name: Guardar historial en el repositorio
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add historial.json
+          git diff --staged --quiet || git commit -m "Actualizar historial de jugadores [skip ci]"
+          git push
