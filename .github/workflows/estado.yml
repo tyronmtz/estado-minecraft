@@ -84,7 +84,6 @@ jobs:
             const serverAddress = `${process.env.SERVER_HOST}:${process.env.SERVER_PORT}`;
             const archivoHistorial = "historial.json";
 
-            // Cargar historial previo
             let historial = {
               estadoAnterior: null,
               desdeCuando: ahora,
@@ -116,7 +115,7 @@ jobs:
             const [pingMs, res] = await Promise.all([
               medirPingTCP(process.env.SERVER_HOST, process.env.SERVER_PORT),
               fetch(`https://api.mcsrvstat.us/3/${serverAddress}`, {
-                headers: { "User-Agent": "DiscordStatusWebhook/2.1" }
+                headers: { "User-Agent": "DiscordStatusWebhook/2.2" }
               })
             ]);
 
@@ -187,21 +186,17 @@ jobs:
 
             // 2. Jugadores que siguen o acaban de entrar + cálculo de racha
             for (const nombre of visiblesActuales) {
-              // Actualizar racha diaria
               const rachaPrev = historial.rachas[nombre];
               if (!rachaPrev) {
                 historial.rachas[nombre] = { dias: 1, ultimoDia: hoyStr };
               } else if (rachaPrev.ultimoDia === hoyStr) {
-                // Ya contó hoy, se mantiene igual
+                // Ya contó hoy
               } else if (rachaPrev.ultimoDia === ayerStr) {
-                // Entró ayer y hoy: suma +1 día a la racha
                 historial.rachas[nombre] = { dias: rachaPrev.dias + 1, ultimoDia: hoyStr };
               } else {
-                // Perdió la racha por faltar un día o más
                 historial.rachas[nombre] = { dias: 1, ultimoDia: hoyStr };
               }
 
-              // Actualizar sesión y tiempo semanal
               if (!historial.activos[nombre]) {
                 historial.activos[nombre] = { inicio: ahora, ultimaVez: ahora };
               } else {
@@ -214,7 +209,7 @@ jobs:
               }
             }
 
-            // Limpiar rachas rotas (si su último día no fue hoy ni ayer)
+            // Limpiar rachas rotas
             for (const [nombre, rData] of Object.entries(historial.rachas)) {
               if (rData.ultimoDia !== hoyStr && rData.ultimoDia !== ayerStr) {
                 delete historial.rachas[nombre];
@@ -258,19 +253,62 @@ jobs:
 
             const anchoInvisible = "\u2800".repeat(28);
 
-            // EMBED 1: Banner superior
+            // EMBED 1 (ARRIBA): Banner superior
             const embedBanner = {
               color: colorEstado,
               image: { url: process.env.BANNER_URL }
             };
 
-            // EMBED 2: Telemetría y Conectados ahora
-            const totalBloques = 8;
-            const llenos = max > 0 ? Math.min(totalBloques, Math.round((online / max) * totalBloques)) : 0;
-            const barra = "🟩".repeat(llenos) + "⬛".repeat(totalBloques - llenos);
+            // EMBED 2 (CENTRO): Bitácora (Recientes + Top Semanal + Récord)
+            const textoRecientes = historial.recientes.length > 0
+              ? historial.recientes.map(r => {
+                  const unixSeg = Math.floor(r.salio / 1000);
+                  return `\`•\` **${r.nombre}** — <t:${unixSeg}:R>`;
+                }).join("\n")
+              : "*Sin salidas en 24h.*";
+
+            const medallas = ["🥇", "🥈", "🥉"];
+            const topRanking = Object.entries(historial.tiempoSemanal)
+              .filter(([, ms]) => ms >= 60000)
+              .sort((a, b) => b[1] - a[1])
+              .slice(0, 3);
+
+            const textoTop = topRanking.length > 0
+              ? topRanking.map(([nombre, ms], idx) => {
+                  const diasRacha = historial.rachas[nombre]?.dias ?? 1;
+                  const badgeRacha = diasRacha >= 2 ? ` 🔥 \`${diasRacha}d\`` : "";
+                  return `${medallas[idx]} **${nombre}** — \`${formatearDuracion(ms)}\`${badgeRacha}`;
+                }).join("\n")
+              : "*Acumulando horas de esta semana...*";
 
             const recordCant = historial.record?.cantidad ?? online;
             const recordUnix = Math.floor((historial.record?.fecha ?? ahora) / 1000);
+
+            const embedBitacora = {
+              color: colorEstado,
+              fields: [
+                {
+                  name: "🕒 Recientes (24h)",
+                  value: textoRecientes,
+                  inline: true
+                },
+                {
+                  name: "🎖️ Top Activos (Semana)",
+                  value: textoTop,
+                  inline: true
+                },
+                {
+                  name: "🏆 Récord",
+                  value: `**${recordCant}** / ${max}\n<t:${recordUnix}:R>\n${anchoInvisible}`,
+                  inline: true
+                }
+              ]
+            };
+
+            // EMBED 3 (ABAJO — PRINCIPAL EN CELULAR): Estado, Jugadores y Conectados ahora
+            const totalBloques = 8;
+            const llenos = max > 0 ? Math.min(totalBloques, Math.round((online / max) * totalBloques)) : 0;
+            const barra = "🟩".repeat(llenos) + "⬛".repeat(totalBloques - llenos);
 
             let listaConectados = "";
             if (estaOnline && online > 0) {
@@ -293,68 +331,25 @@ jobs:
               listaConectados = "*Desconectado.*";
             }
 
-            const embedTelemetria = {
+            const embedPrincipal = {
               color: colorEstado,
               title: estaOnline ? "🟢 SERVIDOR EN LÍNEA" : "🔴 SERVIDOR APAGADO",
               description: `${fraseAmbiental}`,
               fields: [
-                {
-                  name: "📡 Señal y Tiempo",
-                  value: `${textoSenal}\n⏱️ \`${duracionEstado}\``,
-                  inline: true
-                },
                 {
                   name: "👥 Jugadores",
                   value: `**${online}** / ${max}\n${barra}`,
                   inline: true
                 },
                 {
-                  name: "🏆 Récord",
-                  value: `**${recordCant}** / ${max}\n<t:${recordUnix}:R>`,
+                  name: "📡 Señal y Tiempo",
+                  value: `${textoSenal}\n⏱️ \`${duracionEstado}\``,
                   inline: true
                 },
                 {
                   name: `\u200B\n📋 Conectados (${online})`,
-                  value: listaConectados,
+                  value: `${listaConectados}\n${anchoInvisible}`,
                   inline: false
-                }
-              ]
-            };
-
-            // EMBED 3: Bitácora (Recientes + Top Semanal)
-            const textoRecientes = historial.recientes.length > 0
-              ? historial.recientes.map(r => {
-                  const unixSeg = Math.floor(r.salio / 1000);
-                  return `\`•\` **${r.nombre}** — <t:${unixSeg}:R>`;
-                }).join("\n")
-              : "*Sin salidas en 24h.*";
-
-            const medallas = ["🥇", "🥈", "🥉"];
-            const topRanking = Object.entries(historial.tiempoSemanal)
-              .filter(([, ms]) => ms >= 60000)
-              .sort((a, b) => b[1] - a[1])
-              .slice(0, 3);
-
-            const textoTop = topRanking.length > 0
-              ? topRanking.map(([nombre, ms], idx) => {
-                  const diasRacha = historial.rachas[nombre]?.dias ?? 1;
-                  const badgeRacha = diasRacha >= 2 ? ` 🔥 \`${diasRacha}d\`` : "";
-                  return `${medallas[idx]} **${nombre}** — \`${formatearDuracion(ms)}\`${badgeRacha}`;
-                }).join("\n")
-              : "*Acumulando horas de esta semana...*";
-
-            const embedBitacora = {
-              color: colorEstado,
-              fields: [
-                {
-                  name: "🕒 Recientes (24h)",
-                  value: textoRecientes,
-                  inline: true
-                },
-                {
-                  name: "🎖️ Top Activos (Semana)",
-                  value: `${textoTop}\n${anchoInvisible}`,
-                  inline: true
                 }
               ],
               footer: {
@@ -368,7 +363,7 @@ jobs:
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({
                 content: "",
-                embeds: [embedBanner, embedTelemetria, embedBitacora]
+                embeds: [embedBanner, embedBitacora, embedPrincipal]
               })
             });
           })();
@@ -379,5 +374,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add historial.json
-          git diff --staged --quiet || git commit -m "Actualizar telemetría y rachas [skip ci]"
+          git diff --staged --quiet || git commit -m "Reordenar bloques para móvil [skip ci]"
           git push
