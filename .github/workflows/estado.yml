@@ -14,6 +14,7 @@ jobs:
           WEBHOOK_URL: ${{ secrets.WEBHOOK_URL }}
           MESSAGE_ID: ${{ secrets.MESSAGE_ID }}
           SERVER_IP: "172.96.12.84:26002"
+          BANNER_URL: "https://cdnb.artstation.com/p/assets/images/images/084/227/451/large/maksat-zombie-apocalypse-1.jpg"
         run: |
           node -e '
           (async () => {
@@ -24,29 +25,98 @@ jobs:
 
             let embed;
             if (data.online) {
-              const lista = data.players?.list?.length
-                ? data.players.list.map(p => `• \`${p.name}\``).join("\n")
-                : "*Nadie conectado en este momento.*";
+              const online = data.players?.online ?? 0;
+              const max = data.players?.max ?? 0;
+
+              // Barra visual de capacidad (10 bloques)
+              const llenos = max > 0 ? Math.min(10, Math.round((online / max) * 10)) : 0;
+              const barra = "🟩".repeat(llenos) + "⬛".repeat(10 - llenos);
+
+              // Extrae el MOTD limpio si existe
+              const motd = data.motd?.clean?.length
+                ? `> *${data.motd.clean.join(" ").trim()}*\n\n`
+                : "";
+
+              // Lógica de jugadores / Anónimos
+              let lista = "";
+              if (data.players?.list?.length > 0) {
+                // Muestra nombres reales si están disponibles
+                lista = data.players.list.map(p => `\`•\` **${p.name || "Anónimo"}**`).join("\n");
+              } else if (online > 0) {
+                // Si hay jugadores en línea pero el servidor no envía sus nombres
+                const mostrarMax = Math.min(online, 10);
+                const anonimos = Array.from({ length: mostrarMax }, () => "`•` **Anónimo**").join("\n");
+                lista = anonimos + (online > 10 ? `\n*... y ${online - 10} más*` : "");
+              } else {
+                lista = "*Ningún sobreviviente conectado en este momento.*";
+              }
 
               embed = {
-                color: 3066993,
-                title: "🟢 Servidor En Línea",
-                thumbnail: { url: `https://api.mcsrvstat.us/icon/${process.env.SERVER_IP}` },
+                color: 2345329, // Verde esmeralda oscuro (#23C971)
+                author: {
+                  name: "ESTADO DEL SERVIDOR • EN LÍNEA",
+                  icon_url: `https://api.mcsrvstat.us/icon/${process.env.SERVER_IP}`
+                },
+                description: `${motd}`,
+                thumbnail: {
+                  url: `https://api.mcsrvstat.us/icon/${process.env.SERVER_IP}`
+                },
                 fields: [
-                  { name: "Dirección", value: `\`${process.env.SERVER_IP}\``, inline: true },
-                  { name: "Jugadores", value: `**${data.players.online} / ${data.players.max}**`, inline: true },
-                  { name: "Versión", value: data.version || "Desconocida", inline: true },
-                  { name: "Conectados ahora", value: lista }
+                  {
+                    name: "👥 Jugadores",
+                    value: `**${online}** / ${max}\n${barra}`,
+                    inline: true
+                  },
+                  {
+                    name: "⚙️ Versión",
+                    value: `\`${data.version || "1.20.1"}\``,
+                    inline: true
+                  },
+                  {
+                    name: "📡 Señal",
+                    value: "`Estable`",
+                    inline: true
+                  },
+                  {
+                    name: `📋 Conectados (${online})`,
+                    value: lista,
+                    inline: false
+                  }
                 ],
-                footer: { text: "Actualizado automáticamente" },
+                image: {
+                  url: process.env.BANNER_URL
+                },
+                footer: {
+                  text: "Última verificación"
+                },
                 timestamp: new Date().toISOString()
               };
             } else {
               embed = {
-                color: 15158332,
-                title: "🔴 Servidor Apagado",
-                description: `No hay conexión con \`${process.env.SERVER_IP}\`. Puede estar reiniciándose o fuera de línea.`,
-                footer: { text: "Actualizado automáticamente" },
+                color: 15158332, // Rojo alerta (#E74C3C)
+                author: {
+                  name: "ESTADO DEL SERVIDOR • FUERA DE LÍNEA",
+                  icon_url: `https://api.mcsrvstat.us/icon/${process.env.SERVER_IP}`
+                },
+                description: `*El servidor se encuentra actualmente fuera de línea, en mantenimiento o reiniciándose.*`,
+                fields: [
+                  {
+                    name: "👥 Jugadores",
+                    value: "`0 / 0`",
+                    inline: true
+                  },
+                  {
+                    name: "📡 Señal",
+                    value: "`Sin respuesta`",
+                    inline: true
+                  }
+                ],
+                image: {
+                  url: process.env.BANNER_URL
+                },
+                footer: {
+                  text: "Última verificación"
+                },
                 timestamp: new Date().toISOString()
               };
             }
