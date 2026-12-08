@@ -28,38 +28,30 @@ jobs:
               const online = data.players?.online ?? 0;
               const max = data.players?.max ?? 0;
 
-              // Barra visual de capacidad (10 bloques)
-              const llenos = max > 0 ? Math.min(10, Math.round((online / max) * 10)) : 0;
-              const barra = "🟩".repeat(llenos) + "⬛".repeat(10 - llenos);
+              // Barra visual de 8 bloques en una sola línea
+              const totalBloques = 8;
+              const llenos = max > 0 ? Math.min(totalBloques, Math.round((online / max) * totalBloques)) : 0;
+              const barra = "🟩".repeat(llenos) + "⬛".repeat(totalBloques - llenos);
 
-              // Extrae el MOTD limpio si existe
-              const motd = data.motd?.clean?.length
-                ? `> *${data.motd.clean.join(" ").trim()}*\n\n`
-                : "";
-
-              // Lógica de jugadores / Anónimos
+              // Lógica de jugadores + relleno de "Anónimo" por los ocultos
               let lista = "";
-              if (data.players?.list?.length > 0) {
-                // Muestra nombres reales si están disponibles
-                lista = data.players.list.map(p => `\`•\` **${p.name || "Anónimo"}**`).join("\n");
-              } else if (online > 0) {
-                // Si hay jugadores en línea pero el servidor no envía sus nombres
-                const mostrarMax = Math.min(online, 10);
-                const anonimos = Array.from({ length: mostrarMax }, () => "`•` **Anónimo**").join("\n");
-                lista = anonimos + (online > 10 ? `\n*... y ${online - 10} más*` : "");
+              if (online > 0) {
+                const visibles = (data.players?.list || []).map(p => `\`•\` **${p.name || "Anónimo"}**`);
+                const ocultosCount = Math.max(0, online - visibles.length);
+                const ocultos = Array.from({ length: ocultosCount }, () => "`•` **Anónimo**");
+                
+                const todos = [...visibles, ...ocultos];
+                const mostrar = todos.slice(0, 12);
+                lista = mostrar.join("\n") + (todos.length > 12 ? `\n*... y ${todos.length - 12} más*` : "");
               } else {
                 lista = "*Ningún sobreviviente conectado en este momento.*";
               }
 
               embed = {
-                color: 2345329, // Verde esmeralda oscuro (#23C971)
+                color: 2345329,
                 author: {
                   name: "ESTADO DEL SERVIDOR • EN LÍNEA",
                   icon_url: `https://api.mcsrvstat.us/icon/${process.env.SERVER_IP}`
-                },
-                description: `${motd}`,
-                thumbnail: {
-                  url: `https://api.mcsrvstat.us/icon/${process.env.SERVER_IP}`
                 },
                 fields: [
                   {
@@ -78,7 +70,7 @@ jobs:
                     inline: true
                   },
                   {
-                    name: `📋 Conectados (${online})`,
+                    name: `\u200B\n📋 Conectados (${online})`,
                     value: lista,
                     inline: false
                   }
@@ -93,7 +85,7 @@ jobs:
               };
             } else {
               embed = {
-                color: 15158332, // Rojo alerta (#E74C3C)
+                color: 15158332,
                 author: {
                   name: "ESTADO DEL SERVIDOR • FUERA DE LÍNEA",
                   icon_url: `https://api.mcsrvstat.us/icon/${process.env.SERVER_IP}`
