@@ -112,7 +112,7 @@ jobs:
             const [pingMs, res] = await Promise.all([
               medirPingTCP(process.env.SERVER_HOST, process.env.SERVER_PORT),
               fetch(`https://api.mcsrvstat.us/3/${serverAddress}`, {
-                headers: { "User-Agent": "DiscordStatusWebhook/2.3" }
+                headers: { "User-Agent": "DiscordStatusWebhook/2.4" }
               })
             ]);
 
@@ -247,7 +247,7 @@ jobs:
               image: { url: process.env.BANNER_URL }
             };
 
-            // EMBED 2 (CENTRO): Recientes arriba a ancho completo + Top y Récord en 2 columnas
+            // EMBED 2 (CENTRO): Estadísticas y bitácora
             const textoRecientes = historial.recientes.length > 0
               ? historial.recientes.map(r => {
                   const unixSeg = Math.floor(r.salio / 1000);
@@ -274,6 +274,7 @@ jobs:
 
             const embedBitacora = {
               color: colorEstado,
+              title: "📊 ESTADÍSTICAS Y ACTIVIDAD",
               fields: [
                 {
                   name: "🕒 Recientes (24h)",
@@ -287,13 +288,8 @@ jobs:
                 },
                 {
                   name: `\u200B\n🏆 Récord`,
-                  value: `**${recordCant}** / ${max} (<t:${recordUnix}:R>)`,
+                  value: `**${recordCant}** / ${max} (<t:${recordUnix}:R>)\n${anchoInvisible}`,
                   inline: true
-                },
-                {
-                  name: "\u200B",
-                  value: anchoInvisible,
-                  inline: false
                 }
               ]
             };
@@ -367,5 +363,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add historial.json
-          git diff --staged --quiet || git commit -m "Ajustar diseño y alineación de bloques [skip ci]"
+          git diff --staged --quiet || git commit -m "Agregar titular de estadísticas [skip ci]"
           git push
