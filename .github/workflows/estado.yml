@@ -15,7 +15,7 @@ jobs:
       - name: Descargar repositorio e historial
         uses: actions/checkout@v4
 
-      - name: Telemetría completa y actualización de panel
+      - name: Telemetría completa, rachas y actualización de panel
         env:
           WEBHOOK_URL: ${{ secrets.WEBHOOK_URL }}
           MESSAGE_ID: ${{ secrets.MESSAGE_ID }}
@@ -36,11 +36,17 @@ jobs:
             return horas > 0 ? `${horas}h ${mins}m` : `${mins}m`;
           }
 
+          // Fecha local YYYY-MM-DD en Nicaragua (UTC-6)
+          function obtenerFechaLocal(ts) {
+            const utc6 = new Date(ts - 6 * 60 * 60 * 1000);
+            return utc6.toISOString().slice(0, 10);
+          }
+
           function obtenerInicioSemana(ts) {
-            const d = new Date(ts);
-            const dia = d.getUTCDay(); // 0 = Domingo, 1 = Lunes
+            const d = new Date(ts - 6 * 60 * 60 * 1000);
+            const dia = d.getUTCDay();
             const diff = d.getUTCDate() - dia + (dia === 0 ? -6 : 1);
-            const lunes = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), diff, 0, 0, 0));
+            const lunes = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), diff, 6, 0, 0));
             return lunes.getTime();
           }
 
@@ -73,6 +79,8 @@ jobs:
 
           (async () => {
             const ahora = Date.now();
+            const hoyStr = obtenerFechaLocal(ahora);
+            const ayerStr = obtenerFechaLocal(ahora - 24 * 60 * 60 * 1000);
             const serverAddress = `${process.env.SERVER_HOST}:${process.env.SERVER_PORT}`;
             const archivoHistorial = "historial.json";
 
@@ -84,6 +92,7 @@ jobs:
               record: { cantidad: 0, fecha: ahora },
               semanaInicio: obtenerInicioSemana(ahora),
               tiempoSemanal: {},
+              rachas: {},
               activos: {},
               recientes: []
             };
@@ -92,10 +101,11 @@ jobs:
               try {
                 const cargado = JSON.parse(fs.readFileSync(archivoHistorial, "utf8"));
                 historial = { ...historial, ...cargado };
+                if (!historial.rachas) historial.rachas = {};
               } catch (e) {}
             }
 
-            // Reiniciar ranking semanal si cambió la semana (lunes UTC)
+            // Reiniciar ranking semanal si cambió la semana (lunes)
             const semanaActual = obtenerInicioSemana(ahora);
             if (historial.semanaInicio !== semanaActual) {
               historial.semanaInicio = semanaActual;
@@ -106,14 +116,14 @@ jobs:
             const [pingMs, res] = await Promise.all([
               medirPingTCP(process.env.SERVER_HOST, process.env.SERVER_PORT),
               fetch(`https://api.mcsrvstat.us/3/${serverAddress}`, {
-                headers: { "User-Agent": "DiscordStatusWebhook/2.0" }
+                headers: { "User-Agent": "DiscordStatusWebhook/2.1" }
               })
             ]);
 
             const data = await res.json();
             const estaOnline = Boolean(data.online);
 
-            // Borrar alerta temporal de la ejecución anterior si existe
+            // Borrar alerta temporal anterior si existe
             if (historial.alertaId) {
               try {
                 await fetch(`${process.env.WEBHOOK_URL}/messages/${historial.alertaId}`, {
@@ -155,7 +165,7 @@ jobs:
               historial.record = { cantidad: online, fecha: ahora };
             }
 
-            // Gestión de jugadores activos, tiempo semanal y recientes
+            // Gestión de jugadores activos, rachas, tiempo semanal y recientes
             const visiblesActuales = estaOnline && Array.isArray(data.players?.list)
               ? data.players.list.map(p => p.name).filter(Boolean)
               : [];
@@ -175,8 +185,23 @@ jobs:
               }
             }
 
-            // 2. Jugadores que siguen o acaban de entrar
+            // 2. Jugadores que siguen o acaban de entrar + cálculo de racha
             for (const nombre of visiblesActuales) {
+              // Actualizar racha diaria
+              const rachaPrev = historial.rachas[nombre];
+              if (!rachaPrev) {
+                historial.rachas[nombre] = { dias: 1, ultimoDia: hoyStr };
+              } else if (rachaPrev.ultimoDia === hoyStr) {
+                // Ya contó hoy, se mantiene igual
+              } else if (rachaPrev.ultimoDia === ayerStr) {
+                // Entró ayer y hoy: suma +1 día a la racha
+                historial.rachas[nombre] = { dias: rachaPrev.dias + 1, ultimoDia: hoyStr };
+              } else {
+                // Perdió la racha por faltar un día o más
+                historial.rachas[nombre] = { dias: 1, ultimoDia: hoyStr };
+              }
+
+              // Actualizar sesión y tiempo semanal
               if (!historial.activos[nombre]) {
                 historial.activos[nombre] = { inicio: ahora, ultimaVez: ahora };
               } else {
@@ -189,6 +214,13 @@ jobs:
               }
             }
 
+            // Limpiar rachas rotas (si su último día no fue hoy ni ayer)
+            for (const [nombre, rData] of Object.entries(historial.rachas)) {
+              if (rData.ultimoDia !== hoyStr && rData.ultimoDia !== ayerStr) {
+                delete historial.rachas[nombre];
+              }
+            }
+
             // Limpiar recientes (>24h, máx 4)
             const limite24h = 24 * 60 * 60 * 1000;
             historial.recientes = historial.recientes
@@ -197,21 +229,21 @@ jobs:
 
             fs.writeFileSync(archivoHistorial, JSON.stringify(historial, null, 2));
 
-            // Ambientación dinámica (color + mensaje de radio)
-            let colorEstado = 15158332; // Rojo apagado
+            // Ambientación dinámica
+            let colorEstado = 15158332;
             let fraseAmbiental = "*Frecuencia muerta. El servidor se encuentra apagado o reiniciando.*";
             let textoSenal = "`Sin respuesta`";
 
             if (estaOnline) {
               const latenciaTxt = pingMs !== null ? `${pingMs} ms` : "Activa";
               if (pingMs !== null && pingMs > 220) {
-                colorEstado = 15105570; // Ámbar por latencia alta
+                colorEstado = 15105570;
                 textoSenal = `\`${latenciaTxt} (Carga alta)\``;
               } else if (online >= 5) {
-                colorEstado = 2345329; // Verde brillante (alta actividad)
+                colorEstado = 2345329;
                 textoSenal = `\`${latenciaTxt} • Estable\``;
               } else {
-                colorEstado = 5598765; // Verde oliva táctico (calma/vacío)
+                colorEstado = 5598765;
                 textoSenal = `\`${latenciaTxt} • Estable\``;
               }
 
@@ -247,7 +279,9 @@ jobs:
                   ? historial.activos[nombre]
                   : historial.activos[nombre].inicio;
                 const tiempo = formatearDuracion(ahora - inicio);
-                return `\`•\` **${nombre}** — \`${tiempo}\``;
+                const diasRacha = historial.rachas[nombre]?.dias ?? 1;
+                const badgeRacha = diasRacha >= 2 ? ` 🔥 \`${diasRacha}d\`` : "";
+                return `\`•\` **${nombre}** — \`${tiempo}\`${badgeRacha}`;
               });
               const ocultosCount = Math.max(0, online - visibles.length);
               const ocultos = Array.from({ length: ocultosCount }, () => "`•` **Anónimo**");
@@ -302,7 +336,11 @@ jobs:
               .slice(0, 3);
 
             const textoTop = topRanking.length > 0
-              ? topRanking.map(([nombre, ms], idx) => `${medallas[idx]} **${nombre}** — \`${formatearDuracion(ms)}\``).join("\n")
+              ? topRanking.map(([nombre, ms], idx) => {
+                  const diasRacha = historial.rachas[nombre]?.dias ?? 1;
+                  const badgeRacha = diasRacha >= 2 ? ` 🔥 \`${diasRacha}d\`` : "";
+                  return `${medallas[idx]} **${nombre}** — \`${formatearDuracion(ms)}\`${badgeRacha}`;
+                }).join("\n")
               : "*Acumulando horas de esta semana...*";
 
             const embedBitacora = {
@@ -341,5 +379,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add historial.json
-          git diff --staged --quiet || git commit -m "Actualizar telemetría [skip ci]"
+          git diff --staged --quiet || git commit -m "Actualizar telemetría y rachas [skip ci]"
           git push
