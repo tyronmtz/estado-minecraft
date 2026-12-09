@@ -3,13 +3,23 @@
   "desdeCuando": 1796756169800,
   "alertaId": null,
   "record": {
-    "cantidad": 0,
-    "fecha": 1796756169800
+    "cantidad": 1,
+    "fecha": 1796789651125
   },
   "semanaInicio": 1796623200000,
   "tiempoSemanal": {},
-  "rachas": {},
-  "activos": {},
+  "rachas": {
+    "EthanMiller": {
+      "dias": 1,
+      "ultimoDia": "2026-12-08"
+    }
+  },
+  "activos": {
+    "EthanMiller": {
+      "inicio": 1796789651125,
+      "ultimaVez": 1796789651125
+    }
+  },
   "recientes": [
     {
       "nombre": "pato1234",
