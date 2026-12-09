@@ -112,7 +112,7 @@ jobs:
             const [pingMs, res] = await Promise.all([
               medirPingTCP(process.env.SERVER_HOST, process.env.SERVER_PORT),
               fetch(`https://api.mcsrvstat.us/3/${serverAddress}`, {
-                headers: { "User-Agent": "DiscordStatusWebhook/2.4" }
+                headers: { "User-Agent": "DiscordStatusWebhook/2.5" }
               })
             ]);
 
@@ -213,20 +213,25 @@ jobs:
 
             fs.writeFileSync(archivoHistorial, JSON.stringify(historial, null, 2));
 
-            let colorEstado = 15158332;
+            // Ambientación, color y emoji sincronizados con el ping real
+            let colorEstado = 15158332; // Rojo
+            let tituloEstado = "🔴 SERVIDOR APAGADO";
             let fraseAmbiental = "*Frecuencia muerta. El servidor se encuentra apagado o reiniciando.*";
             let textoSenal = "`Sin respuesta`";
 
             if (estaOnline) {
               const latenciaTxt = pingMs !== null ? `${pingMs} ms` : "Activa";
               if (pingMs !== null && pingMs > 220) {
-                colorEstado = 15105570;
+                colorEstado = 15105570; // Naranja
+                tituloEstado = "🟠 SERVIDOR EN LÍNEA";
                 textoSenal = `\`${latenciaTxt} (Carga alta)\``;
-              } else if (online >= 5) {
-                colorEstado = 2345329;
-                textoSenal = `\`${latenciaTxt} • Estable\``;
+              } else if (pingMs !== null && pingMs >= 150) {
+                colorEstado = 16776960; // Amarillo
+                tituloEstado = "🟡 SERVIDOR EN LÍNEA";
+                textoSenal = `\`${latenciaTxt} (Moderada)\``;
               } else {
-                colorEstado = 5598765;
+                colorEstado = online >= 5 ? 2345329 : 5598765; // Verde
+                tituloEstado = "🟢 SERVIDOR EN LÍNEA";
                 textoSenal = `\`${latenciaTxt} • Estable\``;
               }
 
@@ -322,7 +327,7 @@ jobs:
 
             const embedPrincipal = {
               color: colorEstado,
-              title: estaOnline ? "🟢 SERVIDOR EN LÍNEA" : "🔴 SERVIDOR APAGADO",
+              title: tituloEstado,
               description: `${fraseAmbiental}`,
               fields: [
                 {
@@ -363,5 +368,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add historial.json
-          git diff --staged --quiet || git commit -m "Agregar titular de estadísticas [skip ci]"
+          git diff --staged --quiet || git commit -m "Sincronizar emoji y color con ping [skip ci]"
           git push
