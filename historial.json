@@ -9,7 +9,7 @@
   "semanaInicio": 1796623200000,
   "tiempoSemanal": {
     "EthanMiller": 5700457,
-    "Abi_Avellana": 4140033
+    "Abi_Avellana": 4200075
   },
   "rachas": {
     "EthanMiller": {
@@ -19,12 +19,20 @@
     "Abi_Avellana": {
       "dias": 2,
       "ultimoDia": "2026-12-09"
+    },
+    "pato1234": {
+      "dias": 1,
+      "ultimoDia": "2026-12-09"
     }
   },
   "activos": {
     "Abi_Avellana": {
       "inicio": 1796794091410,
-      "ultimaVez": 1796798231443
+      "ultimaVez": 1796798291485
+    },
+    "pato1234": {
+      "inicio": 1796798291485,
+      "ultimaVez": 1796798291485
     }
   },
   "recientes": [
