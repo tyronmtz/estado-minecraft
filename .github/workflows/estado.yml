@@ -26,7 +26,7 @@ jobs:
           SERVER_PORT: "26002"
           BANNER_URL: "https://i.ibb.co/7JzSfdY5/dez.png"
         run: |
-          node -e '
+          node << 'EOF'
           const fs = require("fs");
           const net = require("net");
           const { Resvg } = require("@resvg/resvg-js");
@@ -50,8 +50,8 @@ jobs:
           }
 
           function esc(str) {
-            return String(str).replace(/[&<>"\x27]/g, c => ({
-              "&": "&", "<": "<", ">": ">", "\"": """, "\x27": "'"
+            return String(str).replace(/[&<>"']/g, c => ({
+              "&": "&", "<": "<", ">": ">", "\"": """, "'": "'"
             }[c]));
           }
 
@@ -145,7 +145,7 @@ jobs:
             const [pingMs, res] = await Promise.all([
               medirPingTCP(process.env.SERVER_HOST, process.env.SERVER_PORT),
               fetch(`https://api.mcsrvstat.us/3/${serverAddress}`, {
-                headers: { "User-Agent": "DiscordStatusWebhook/3.1" }
+                headers: { "User-Agent": "DiscordStatusWebhook/3.2" }
               })
             ]);
 
@@ -246,7 +246,6 @@ jobs:
 
             fs.writeFileSync(archivoHistorial, JSON.stringify(historial, null, 2));
 
-            // Colores y textos del estado
             let colorAcento = "#ef4444";
             let colorEmbed = 15158332;
             let estadoTexto = "SERVIDOR APAGADO";
@@ -282,7 +281,6 @@ jobs:
               }
             }
 
-            // Preparar lista de conectados + avatares en paralelo
             const listaJugadores = [];
             if (estaOnline && online > 0) {
               for (const nombre of visiblesActuales) {
@@ -307,13 +305,11 @@ jobs:
               visiblesLimitados.map(j => descargarAvatarBase64(j.nombre, j.anonimo))
             );
 
-            // Dimensiones dinámicas del SVG
             const filasMinimas = Math.max(3, visiblesLimitados.length);
             const altoPanelInferior = 52 + filasMinimas * 44 + (listaJugadores.length > 7 ? 24 : 0);
             const anchoSVG = 820;
             const altoSVG = 205 + altoPanelInferior + 22;
 
-            // Generar filas SVG de jugadores conectados
             let svgConectados = "";
             if (visiblesLimitados.length === 0) {
               const msgVacio = estaOnline ? "Nadie conectado en este momento." : "Servidor fuera de línea.";
@@ -343,7 +339,6 @@ jobs:
               }
             }
 
-            // Generar filas SVG de Top Semanal
             const topRanking = Object.entries(historial.tiempoSemanal)
               .filter(([, ms]) => ms >= 60000)
               .sort((a, b) => b[1] - a[1])
@@ -366,7 +361,6 @@ jobs:
               });
             }
 
-            // Generar filas SVG de Recientes (24h)
             const yBaseRecientes = 382;
             let svgRecientes = "";
             if (historial.recientes.length === 0) {
@@ -400,14 +394,12 @@ jobs:
                 </style>
               </defs>
 
-              <!-- Fondo base y cuadrícula táctica -->
               <rect width="${anchoSVG}" height="${altoSVG}" fill="#0b0b0e"/>
               <rect width="${anchoSVG}" height="${altoSVG}" fill="url(#grid)"/>
               <rect width="${anchoSVG}" height="${altoSVG}" fill="url(#glow)"/>
               <rect x="0.5" y="0.5" width="${anchoSVG - 1}" height="${altoSVG - 1}" fill="none" stroke="#27272a"/>
               <rect x="0" y="0" width="6" height="${altoSVG}" fill="${colorAcento}"/>
 
-              <!-- Encabezado -->
               <circle cx="32" cy="36" r="7" fill="${colorAcento}"/>
               <text x="48" y="43" fill="#ffffff" font-size="21" font-weight="800" letter-spacing="0.6">${esc(estadoTexto)}</text>
 
@@ -417,40 +409,33 @@ jobs:
               <line x1="24" y1="60" x2="796" y2="60" stroke="#27272a"/>
               <text x="24" y="83" fill="#a1a1aa" font-size="13.5" font-style="italic">${esc(fraseAmbiental)}</text>
 
-              <!-- 4 Tarjetas de Métricas -->
-              <!-- 1. Jugadores -->
               <rect x="24" y="102" width="185" height="84" rx="8" fill="#131318" stroke="#27272a"/>
               <text x="36" y="122" fill="#71717a" font-size="11" font-weight="700">SOBREVIVIENTES</text>
               <text x="36" y="149" fill="#ffffff" font-size="20" font-weight="800">${online} <tspan fill="#71717a" font-size="14" font-weight="600">/ ${max}</tspan></text>
               <rect x="36" y="164" width="162" height="6" rx="3" fill="#27272a"/>
               <rect x="36" y="164" width="${barraAncho}" height="6" rx="3" fill="${colorAcento}"/>
 
-              <!-- 2. Señal -->
               <rect x="219" y="102" width="185" height="84" rx="8" fill="#131318" stroke="#27272a"/>
               <text x="231" y="122" fill="#71717a" font-size="11" font-weight="700">SEÑAL DE RED</text>
               <text x="231" y="148" fill="${colorPing}" font-size="15.5" font-weight="800">${esc(textoPing)}</text>
               <text x="231" y="170" fill="#a1a1aa" font-size="11.5">Puerto TCP activo</text>
 
-              <!-- 3. Tiempo continuo -->
               <rect x="414" y="102" width="185" height="84" rx="8" fill="#131318" stroke="#27272a"/>
               <text x="426" y="122" fill="#71717a" font-size="11" font-weight="700">${estaOnline ? "TIEMPO EN LÍNEA" : "TIEMPO APAGADO"}</text>
               <text x="426" y="149" fill="#ffffff" font-size="19" font-weight="800">${esc(duracionEstado)}</text>
               <text x="426" y="170" fill="#a1a1aa" font-size="11.5">Continuo</text>
 
-              <!-- 4. Récord -->
               <rect x="609" y="102" width="187" height="84" rx="8" fill="#131318" stroke="#27272a"/>
               <text x="621" y="122" fill="#71717a" font-size="11" font-weight="700">RÉCORD HISTÓRICO</text>
               <text x="621" y="149" fill="#ffffff" font-size="20" font-weight="800">${recordCant} <tspan fill="#71717a" font-size="14" font-weight="600">/ ${max}</tspan></text>
               <text x="621" y="170" fill="#a1a1aa" font-size="11.5">${esc(recordRel)}</text>
 
-              <!-- Panel Izquierdo: Conectados -->
               <rect x="24" y="202" width="416" height="${altoPanelInferior}" rx="8" fill="#131318" stroke="#27272a"/>
               <text x="38" y="226" fill="#ef4444" font-size="12" font-weight="800" letter-spacing="0.8">CONECTADOS EN EL SECTOR</text>
               <text x="426" y="226" fill="#a1a1aa" font-size="11.5" font-weight="700" text-anchor="end">${online} ACTIVOS</text>
               <line x1="38" y1="238" x2="426" y2="238" stroke="#22222b"/>
               ${svgConectados}
 
-              <!-- Panel Derecho: Top Semanal y Recientes -->
               <rect x="450" y="202" width="346" height="${altoPanelInferior}" rx="8" fill="#131318" stroke="#27272a"/>
               <text x="462" y="226" fill="#ef4444" font-size="12" font-weight="800" letter-spacing="0.8">TOP ACTIVOS (SEMANA)</text>
               <line x1="462" y1="238" x2="780" y2="238" stroke="#22222b"/>
@@ -492,7 +477,7 @@ jobs:
               body: form
             });
           })();
-          '
+          EOF
 
       - name: Guardar historial en el repositorio
         run: |
