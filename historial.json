@@ -14,9 +14,18 @@
     "EthanMiller": {
       "dias": 1,
       "ultimoDia": "2026-12-08"
+    },
+    "Abi_Avellana": {
+      "dias": 1,
+      "ultimoDia": "2026-12-08"
     }
   },
-  "activos": {},
+  "activos": {
+    "Abi_Avellana": {
+      "inicio": 1796794091410,
+      "ultimaVez": 1796794091410
+    }
+  },
   "recientes": [
     {
       "nombre": "EthanMiller",
