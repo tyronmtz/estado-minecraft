@@ -24,9 +24,18 @@
     "pato1234": {
       "dias": 1,
       "ultimoDia": "2026-12-09"
+    },
+    "tyronmtz": {
+      "dias": 1,
+      "ultimoDia": "2026-12-09"
     }
   },
-  "activos": {},
+  "activos": {
+    "tyronmtz": {
+      "inicio": 1796850372833,
+      "ultimaVez": 1796850372833
+    }
+  },
   "recientes": [
     {
       "nombre": "Abi_Avellana",
