@@ -50,12 +50,13 @@ jobs:
           }
 
           function esc(str) {
+            const amp = String.fromCharCode(38);
             return String(str)
-              .replace(/&/g, "&")
-              .replace(/</g, "<")
-              .replace(/>/g, ">")
-              .replace(/"/g, """)
-              .replace(/'/g, "'");
+              .replace(/&/g, amp + "amp;")
+              .replace(/</g, amp + "lt;")
+              .replace(/>/g, amp + "gt;")
+              .replace(/"/g, amp + "quot;")
+              .replace(/'/g, amp + "#39;");
           }
 
           function obtenerFechaLocal(ts) {
@@ -148,7 +149,7 @@ jobs:
             const [pingMs, res] = await Promise.all([
               medirPingTCP(process.env.SERVER_HOST, process.env.SERVER_PORT),
               fetch(`https://api.mcsrvstat.us/3/${serverAddress}`, {
-                headers: { "User-Agent": "DiscordStatusWebhook/3.3" }
+                headers: { "User-Agent": "DiscordStatusWebhook/3.4" }
               })
             ]);
 
