@@ -8,8 +8,8 @@
   },
   "semanaInicio": 1796623200000,
   "tiempoSemanal": {
-    "EthanMiller": 5100618,
-    "Abi_Avellana": 1439294
+    "EthanMiller": 5159256,
+    "Abi_Avellana": 1497932
   },
   "rachas": {
     "EthanMiller": {
@@ -24,11 +24,11 @@
   "activos": {
     "Abi_Avellana": {
       "inicio": 1796794091410,
-      "ultimaVez": 1796795530704
+      "ultimaVez": 1796795589342
     },
     "EthanMiller": {
       "inicio": 1796794450125,
-      "ultimaVez": 1796795530704
+      "ultimaVez": 1796795589342
     }
   },
   "recientes": [
