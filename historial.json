@@ -2,39 +2,17 @@
   "estadoAnterior": true,
   "desdeCuando": 1796756169800,
   "alertaId": null,
-  "record": {
-    "cantidad": 2,
-    "fecha": 1796794450125
-  },
   "semanaInicio": 1796623200000,
   "tiempoSemanal": {
     "EthanMiller": 5700457,
     "Abi_Avellana": 6898185,
     "pato1234": 599415,
-    "tyronmtz": 1740508
-  },
-  "rachas": {
-    "EthanMiller": {
-      "dias": 2,
-      "ultimoDia": "2026-12-09"
-    },
-    "Abi_Avellana": {
-      "dias": 2,
-      "ultimoDia": "2026-12-09"
-    },
-    "pato1234": {
-      "dias": 1,
-      "ultimoDia": "2026-12-09"
-    },
-    "tyronmtz": {
-      "dias": 1,
-      "ultimoDia": "2026-12-09"
-    }
+    "tyronmtz": 1810556
   },
   "activos": {
     "tyronmtz": {
       "inicio": 1796850372833,
-      "ultimaVez": 1796852113341
+      "ultimaVez": 1796852183389
     }
   },
   "recientes": [
