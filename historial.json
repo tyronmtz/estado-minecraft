@@ -7,7 +7,9 @@
     "fecha": 1796789651125
   },
   "semanaInicio": 1796623200000,
-  "tiempoSemanal": {},
+  "tiempoSemanal": {
+    "EthanMiller": 63344
+  },
   "rachas": {
     "EthanMiller": {
       "dias": 1,
@@ -17,7 +19,7 @@
   "activos": {
     "EthanMiller": {
       "inicio": 1796789651125,
-      "ultimaVez": 1796789651125
+      "ultimaVez": 1796789714469
     }
   },
   "recientes": [
