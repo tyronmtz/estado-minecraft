@@ -16,13 +16,13 @@
       "ultimoDia": "2026-12-08"
     }
   },
-  "activos": {
-    "EthanMiller": {
-      "inicio": 1796789651125,
-      "ultimaVez": 1796793671164
-    }
-  },
+  "activos": {},
   "recientes": [
+    {
+      "nombre": "EthanMiller",
+      "salio": 1796793730913,
+      "duracionMs": 4079788
+    },
     {
       "nombre": "pato1234",
       "salio": 1796732712804,
@@ -32,11 +32,6 @@
       "nombre": "Ceramochis",
       "salio": 1796720651211,
       "duracionMs": 2636622
-    },
-    {
-      "nombre": "EthanMiller",
-      "salio": 1796718188659,
-      "duracionMs": 174070
     }
   ]
 }
