@@ -154,7 +154,7 @@ jobs:
             const [pingMs, res, bannerBase64] = await Promise.all([
               medirPingTCP(process.env.SERVER_HOST, process.env.SERVER_PORT),
               fetch(`https://api.mcsrvstat.us/3/${serverAddress}`, {
-                headers: { "User-Agent": "DiscordStatusWebhook/3.5" }
+                headers: { "User-Agent": "DiscordStatusWebhook/3.6" }
               }),
               descargarImagenBase64(process.env.BANNER_URL)
             ]);
@@ -257,7 +257,6 @@ jobs:
             fs.writeFileSync(archivoHistorial, JSON.stringify(historial, null, 2));
 
             let colorAcento = "#ef4444";
-            let colorEmbed = 15158332;
             let estadoTexto = "SERVIDOR APAGADO";
             let fraseAmbiental = "Frecuencia muerta. El servidor se encuentra apagado o reiniciando.";
             let textoPing = "SIN SEÑAL";
@@ -267,17 +266,14 @@ jobs:
               estadoTexto = "SERVIDOR EN LÍNEA";
               if (pingMs !== null && pingMs > 220) {
                 colorAcento = "#f97316";
-                colorEmbed = 15105570;
                 textoPing = `${pingMs} ms • ALTA`;
                 colorPing = "#f97316";
               } else if (pingMs !== null && pingMs >= 150) {
                 colorAcento = "#eab308";
-                colorEmbed = 16776960;
                 textoPing = `${pingMs} ms • MEDIA`;
                 colorPing = "#eab308";
               } else {
                 colorAcento = "#22c55e";
-                colorEmbed = online >= 5 ? 2345329 : 5598765;
                 textoPing = pingMs !== null ? `${pingMs} ms • ESTABLE` : "ACTIVA";
                 colorPing = "#22c55e";
               }
@@ -315,7 +311,6 @@ jobs:
               visiblesLimitados.map(j => descargarAvatarBase64(j.nombre, j.anonimo))
             );
 
-            // Geometría del HUD (ancho 760px, altura calculada para que nunca corte nada)
             const anchoSVG = 760;
             const offsetY = bannerBase64 ? 172 : 0;
             const yPanels = offsetY + 212;
@@ -437,7 +432,6 @@ jobs:
               <line x1="24" y1="${offsetY + 62}" x2="736" y2="${offsetY + 62}" stroke="#27272a"/>
               <text x="24" y="${offsetY + 86}" fill="#a1a1aa" font-size="14" font-style="italic">${esc(fraseAmbiental)}</text>
 
-              <!-- 4 Tarjetas de Métricas -->
               <rect x="24" y="${offsetY + 106}" width="171" height="90" rx="8" fill="#131318" stroke="#27272a"/>
               <text x="36" y="${offsetY + 127}" fill="#71717a" font-size="11.5" font-weight="700">SOBREVIVIENTES</text>
               <text x="36" y="${offsetY + 156}" fill="#ffffff" font-size="21" font-weight="800">${online} <tspan fill="#71717a" font-size="14.5" font-weight="600">/ ${max}</tspan></text>
@@ -459,14 +453,12 @@ jobs:
               <text x="579" y="${offsetY + 156}" fill="#ffffff" font-size="21" font-weight="800">${recordCant} <tspan fill="#71717a" font-size="14.5" font-weight="600">/ ${max}</tspan></text>
               <text x="579" y="${offsetY + 178}" fill="#a1a1aa" font-size="12">${esc(recordRel)}</text>
 
-              <!-- Panel Izquierdo: Conectados -->
               <rect x="24" y="${yPanels}" width="382" height="${altoPanelInferior}" rx="8" fill="#131318" stroke="#27272a"/>
               <text x="36" y="${yPanels + 26}" fill="#ef4444" font-size="12.5" font-weight="800" letter-spacing="0.6">CONECTADOS EN EL SECTOR</text>
               <text x="394" y="${yPanels + 26}" fill="#a1a1aa" font-size="12" font-weight="700" text-anchor="end">${online} ACTIVOS</text>
               <line x1="36" y1="${yPanels + 39}" x2="394" y2="${yPanels + 39}" stroke="#22222b"/>
               ${svgConectados}
 
-              <!-- Panel Derecho: Top Semanal y Recientes -->
               <rect x="418" y="${yPanels}" width="318" height="${altoPanelInferior}" rx="8" fill="#131318" stroke="#27272a"/>
               <text x="432" y="${yPanels + 26}" fill="#ef4444" font-size="12.5" font-weight="800" letter-spacing="0.6">TOP ACTIVOS (SEMANA)</text>
               <line x1="432" y1="${yPanels + 39}" x2="722" y2="${yPanels + 39}" stroke="#22222b"/>
@@ -483,17 +475,12 @@ jobs:
             const pngData = resvg.render();
             const pngBuffer = pngData.asPng();
 
-            const embedHud = {
-              color: colorEmbed,
-              image: { url: "attachment://hud.png" },
-              footer: { text: "DELTA ZONE • Telemetría en vivo" },
-              timestamp: new Date().toISOString()
-            };
+            const unixActual = Math.floor(ahora / 1000);
 
             const form = new FormData();
             form.append("payload_json", JSON.stringify({
-              content: "",
-              embeds: [embedHud],
+              content: `-# Actualizado <t:${unixActual}:R>`,
+              embeds: [],
               attachments: []
             }));
             form.append("files[0]", new Blob([pngBuffer], { type: "image/png" }), "hud.png");
