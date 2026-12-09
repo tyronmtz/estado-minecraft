@@ -59,11 +59,6 @@ jobs:
               .replace(/'/g, amp + "#39;");
           }
 
-          function obtenerFechaLocal(ts) {
-            const utc6 = new Date(ts - 6 * 60 * 60 * 1000);
-            return utc6.toISOString().slice(0, 10);
-          }
-
           function obtenerInicioSemana(ts) {
             const d = new Date(ts - 6 * 60 * 60 * 1000);
             const dia = d.getUTCDay();
@@ -103,7 +98,7 @@ jobs:
             try {
               const res = await fetch(url, {
                 headers: {
-                  "User-Agent": "Mozilla/5.0 (compatible; DeltaZoneHUD/5.3)",
+                  "User-Agent": "Mozilla/5.0 (compatible; DeltaZoneHUD/5.4)",
                   "Accept": "image/png,image/*;q=0.9,*/*;q=0.8"
                 }
               });
@@ -134,8 +129,6 @@ jobs:
 
           (async () => {
             const ahora = Date.now();
-            const hoyStr = obtenerFechaLocal(ahora);
-            const ayerStr = obtenerFechaLocal(ahora - 24 * 60 * 60 * 1000);
             const serverAddress = `${process.env.SERVER_HOST}:${process.env.SERVER_PORT}`;
             const archivoHistorial = "historial.json";
 
@@ -143,10 +136,8 @@ jobs:
               estadoAnterior: null,
               desdeCuando: ahora,
               alertaId: null,
-              record: { cantidad: 0, fecha: ahora },
               semanaInicio: obtenerInicioSemana(ahora),
               tiempoSemanal: {},
-              rachas: {},
               activos: {},
               recientes: []
             };
@@ -154,8 +145,15 @@ jobs:
             if (fs.existsSync(archivoHistorial)) {
               try {
                 const cargado = JSON.parse(fs.readFileSync(archivoHistorial, "utf8"));
-                historial = { ...historial, ...cargado };
-                if (!historial.rachas) historial.rachas = {};
+                historial = {
+                  estadoAnterior: cargado.estadoAnterior ?? null,
+                  desdeCuando: cargado.desdeCuando ?? ahora,
+                  alertaId: cargado.alertaId ?? null,
+                  semanaInicio: cargado.semanaInicio ?? obtenerInicioSemana(ahora),
+                  tiempoSemanal: cargado.tiempoSemanal ?? {},
+                  activos: cargado.activos ?? {},
+                  recientes: cargado.recientes ?? []
+                };
               } catch (e) {}
             }
 
@@ -168,7 +166,7 @@ jobs:
             const [pingMs, res, bannerBase64] = await Promise.all([
               medirPingTCP(process.env.SERVER_HOST, process.env.SERVER_PORT),
               fetch(`https://api.mcsrvstat.us/3/${serverAddress}`, {
-                headers: { "User-Agent": "DiscordStatusWebhook/5.3" }
+                headers: { "User-Agent": "DiscordStatusWebhook/5.4" }
               }),
               descargarImagenBase64(process.env.BANNER_URL)
             ]);
@@ -210,10 +208,6 @@ jobs:
             const online = estaOnline ? (data.players?.online ?? 0) : 0;
             const max = estaOnline ? (data.players?.max ?? 20) : 20;
 
-            if (estaOnline && online > (historial.record?.cantidad ?? 0)) {
-              historial.record = { cantidad: online, fecha: ahora };
-            }
-
             const visiblesActuales = estaOnline && Array.isArray(data.players?.list)
               ? data.players.list.map(p => p.name).filter(Boolean)
               : [];
@@ -233,17 +227,6 @@ jobs:
             }
 
             for (const nombre of visiblesActuales) {
-              const rachaPrev = historial.rachas[nombre];
-              if (!rachaPrev) {
-                historial.rachas[nombre] = { dias: 1, ultimoDia: hoyStr };
-              } else if (rachaPrev.ultimoDia === hoyStr) {
-                // Mismo día
-              } else if (rachaPrev.ultimoDia === ayerStr) {
-                historial.rachas[nombre] = { dias: rachaPrev.dias + 1, ultimoDia: hoyStr };
-              } else {
-                historial.rachas[nombre] = { dias: 1, ultimoDia: hoyStr };
-              }
-
               if (!historial.activos[nombre]) {
                 historial.activos[nombre] = { inicio: ahora, ultimaVez: ahora };
               } else {
@@ -253,12 +236,6 @@ jobs:
                 const delta = Math.max(0, ahora - prev.ultimaVez);
                 historial.tiempoSemanal[nombre] = (historial.tiempoSemanal[nombre] || 0) + delta;
                 historial.activos[nombre] = { inicio: prev.inicio, ultimaVez: ahora };
-              }
-            }
-
-            for (const [nombre, rData] of Object.entries(historial.rachas)) {
-              if (rData.ultimoDia !== hoyStr && rData.ultimoDia !== ayerStr) {
-                delete historial.rachas[nombre];
               }
             }
 
@@ -300,13 +277,12 @@ jobs:
                 listaJugadores.push({
                   nombre,
                   tiempo: formatearDuracion(ahora - inicio),
-                  racha: historial.rachas[nombre]?.dias ?? 1,
                   anonimo: false
                 });
               }
               const ocultosCount = Math.max(0, online - visiblesActuales.length);
               for (let i = 0; i < ocultosCount; i++) {
-                listaJugadores.push({ nombre: "Anónimo", tiempo: "En línea", racha: 0, anonimo: true });
+                listaJugadores.push({ nombre: "Anónimo", tiempo: "En línea", anonimo: true });
               }
             }
 
@@ -335,7 +311,7 @@ jobs:
               `;
             }
 
-            // Panel 1 (Izquierda): Conectados en cuadrícula 2x3 (x=22, w=346)
+            // Panel 1 (Izquierda): Conectados ahora en cuadrícula 2x3 (x=22, w=346)
             let svgConectados = "";
             if (slotsVisibles.length === 0) {
               const msgVacio = estaOnline ? "Nadie conectado ahora." : "Servidor apagado.";
@@ -350,13 +326,12 @@ jobs:
                 const avatarTag = avatar
                   ? `<image href="${avatar}" x="${x + 7}" y="${y + 7}" width="26" height="26" />`
                   : `<rect x="${x + 7}" y="${y + 7}" width="26" height="26" rx="4" fill="#27272a" />`;
-                const subTxt = j.racha >= 2 ? `${j.tiempo} • ${j.racha}d` : j.tiempo;
 
                 svgConectados += `
                   <rect x="${x}" y="${y}" width="160" height="40" rx="6" fill="#18181f" stroke="#262630" />
                   ${avatarTag}
                   <text x="${x + 39}" y="${y + 18}" fill="#f4f4f5" font-size="13" font-weight="700">${esc(j.nombre)}</text>
-                  <text x="${x + 39}" y="${y + 33}" fill="#8e8e98" font-size="11">${esc(subTxt)}</text>
+                  <text x="${x + 39}" y="${y + 33}" fill="#8e8e98" font-size="11">${esc(j.tiempo)}</text>
                 `;
               });
 
@@ -370,7 +345,7 @@ jobs:
               }
             }
 
-            // Panel 2 (Centro): Top Activos Semana — 4 filas (x=380, w=274)
+            // Panel 2 (Centro): Top Activos Semana — 4 filas sin racha (x=380, w=274)
             const topRanking = Object.entries(historial.tiempoSemanal)
               .filter(([, ms]) => ms >= 60000)
               .sort((a, b) => b[1] - a[1])
@@ -382,12 +357,10 @@ jobs:
             } else {
               topRanking.forEach(([nombre, ms], idx) => {
                 const y = yPanels + 64 + idx * 34;
-                const diasRacha = historial.rachas[nombre]?.dias ?? 1;
-                const rachaTxt = diasRacha >= 2 ? ` • ${diasRacha}d` : "";
                 svgTop += `
                   <text x="394" y="${y}" fill="#ef4444" font-size="13.5" font-weight="800">#0${idx + 1}</text>
                   <text x="425" y="${y}" fill="#f4f4f5" font-size="13.5" font-weight="700">${esc(nombre)}</text>
-                  <text x="640" y="${y}" fill="#a1a1aa" font-size="12" font-weight="600" text-anchor="end">${esc(formatearDuracion(ms) + rachaTxt)}</text>
+                  <text x="640" y="${y}" fill="#a1a1aa" font-size="12" font-weight="600" text-anchor="end">${esc(formatearDuracion(ms))}</text>
                   ${idx < topRanking.length - 1 ? `<line x1="394" y1="${y + 11}" x2="640" y2="${y + 11}" stroke="#1f1f27" />` : ""}
                 `;
               });
@@ -410,9 +383,7 @@ jobs:
               });
             }
 
-            const barraAncho = max > 0 ? Math.min(126, Math.round((online / max) * 126)) : 0;
-            const recordCant = historial.record?.cantidad ?? online;
-            const recordRel = formatearRelativo(historial.record?.fecha ?? ahora, ahora);
+            const barraAncho = max > 0 ? Math.min(200, Math.round((online / max) * 200)) : 0;
 
             const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${anchoSVG}" height="${altoSVG}" viewBox="0 0 ${anchoSVG} ${altoSVG}">
               <defs>
@@ -444,26 +415,21 @@ jobs:
               <circle cx="36" cy="${yHeader + 40}" r="9" fill="${colorAcento}"/>
               <text x="55" y="${yHeader + 48}" fill="#ffffff" font-size="25" font-weight="800" letter-spacing="0.4">${esc(estadoTexto)}</text>
 
-              <!-- Derecha del Header: 3 Tarjetas de Métricas -->
-              <rect x="402" y="${yHeader + 4}" width="152" height="72" rx="8" fill="#131318" stroke="#27272a"/>
-              <text x="414" y="${yHeader + 22}" fill="#8e8e98" font-size="11" font-weight="800">SOBREVIVIENTES</text>
-              <text x="414" y="${yHeader + 48}" fill="#ffffff" font-size="22" font-weight="800">${online} <tspan fill="#71717a" font-size="14.5" font-weight="600">/ ${max}</tspan></text>
-              <rect x="414" y="${yHeader + 60}" width="126" height="5" rx="2.5" fill="#27272a"/>
-              <rect x="414" y="${yHeader + 60}" width="${barraAncho}" height="5" rx="2.5" fill="${colorAcento}"/>
+              <!-- Derecha del Header: 2 Tarjetas de Métricas (Sobrevivientes + Señal de Red) -->
+              <rect x="402" y="${yHeader + 4}" width="232" height="72" rx="8" fill="#131318" stroke="#27272a"/>
+              <text x="418" y="${yHeader + 22}" fill="#8e8e98" font-size="11" font-weight="800">SOBREVIVIENTES</text>
+              <text x="418" y="${yHeader + 48}" fill="#ffffff" font-size="22" font-weight="800">${online} <tspan fill="#71717a" font-size="14.5" font-weight="600">/ ${max}</tspan></text>
+              <rect x="418" y="${yHeader + 60}" width="200" height="5" rx="2.5" fill="#27272a"/>
+              <rect x="418" y="${yHeader + 60}" width="${barraAncho}" height="5" rx="2.5" fill="${colorAcento}"/>
 
-              <rect x="564" y="${yHeader + 4}" width="152" height="72" rx="8" fill="#131318" stroke="#27272a"/>
-              <text x="576" y="${yHeader + 22}" fill="#8e8e98" font-size="11" font-weight="800">SEÑAL DE RED</text>
-              <text x="576" y="${yHeader + 54}" fill="${colorPing}" font-size="22" font-weight="800">${esc(textoPing)}</text>
-
-              <rect x="726" y="${yHeader + 4}" width="152" height="72" rx="8" fill="#131318" stroke="#27272a"/>
-              <text x="738" y="${yHeader + 22}" fill="#8e8e98" font-size="11" font-weight="800">RÉCORD</text>
-              <text x="738" y="${yHeader + 48}" fill="#ffffff" font-size="22" font-weight="800">${recordCant} <tspan fill="#71717a" font-size="14.5" font-weight="600">/ ${max}</tspan></text>
-              <text x="738" y="${yHeader + 66}" fill="#a1a1aa" font-size="11.5">${esc(recordRel)}</text>
+              <rect x="646" y="${yHeader + 4}" width="232" height="72" rx="8" fill="#131318" stroke="#27272a"/>
+              <text x="662" y="${yHeader + 22}" fill="#8e8e98" font-size="11" font-weight="800">SEÑAL DE RED</text>
+              <text x="662" y="${yHeader + 54}" fill="${colorPing}" font-size="23" font-weight="800">${esc(textoPing)}</text>
 
               <!-- 3 Columnas Inferiores -->
-              <!-- Columna 1: Conectados -->
+              <!-- Columna 1: Conectados ahora -->
               <rect x="22" y="${yPanels}" width="346" height="${altoPanel}" rx="8" fill="#131318" stroke="#27272a"/>
-              <text x="34" y="${yPanels + 26}" fill="#ef4444" font-size="13" font-weight="800" letter-spacing="0.5">CONECTADOS EN EL SECTOR</text>
+              <text x="34" y="${yPanels + 26}" fill="#ef4444" font-size="13" font-weight="800" letter-spacing="0.5">CONECTADOS AHORA</text>
               <text x="354" y="${yPanels + 26}" fill="#a1a1aa" font-size="12.5" font-weight="700" text-anchor="end">${online} ACTIVOS</text>
               <line x1="34" y1="${yPanels + 38}" x2="354" y2="${yPanels + 38}" stroke="#22222b"/>
               ${svgConectados}
