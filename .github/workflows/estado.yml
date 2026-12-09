@@ -154,7 +154,7 @@ jobs:
             const [pingMs, res, bannerBase64] = await Promise.all([
               medirPingTCP(process.env.SERVER_HOST, process.env.SERVER_PORT),
               fetch(`https://api.mcsrvstat.us/3/${serverAddress}`, {
-                headers: { "User-Agent": "DiscordStatusWebhook/3.6" }
+                headers: { "User-Agent": "DiscordStatusWebhook/3.7" }
               }),
               descargarImagenBase64(process.env.BANNER_URL)
             ]);
@@ -193,7 +193,6 @@ jobs:
             }
             historial.estadoAnterior = estaOnline;
 
-            const duracionEstado = formatearDuracion(ahora - historial.desdeCuando);
             const online = estaOnline ? (data.players?.online ?? 0) : 0;
             const max = estaOnline ? (data.players?.max ?? 20) : 20;
 
@@ -393,7 +392,7 @@ jobs:
               });
             }
 
-            const barraAncho = max > 0 ? Math.min(147, Math.round((online / max) * 147)) : 0;
+            const barraAncho = max > 0 ? Math.min(204, Math.round((online / max) * 204)) : 0;
             const recordCant = historial.record?.cantidad ?? online;
             const recordRel = formatearRelativo(historial.record?.fecha ?? ahora, ahora);
 
@@ -426,39 +425,34 @@ jobs:
               <circle cx="32" cy="${offsetY + 35}" r="8" fill="${colorAcento}"/>
               <text x="50" y="${offsetY + 43}" fill="#ffffff" font-size="22" font-weight="800" letter-spacing="0.5">${esc(estadoTexto)}</text>
 
-              <rect x="542" y="${offsetY + 19}" width="194" height="30" rx="6" fill="#18181b" stroke="#3f3f46"/>
-              <text x="639" y="${offsetY + 39}" fill="#e4e4e7" font-size="13.5" font-weight="600" text-anchor="middle">${esc(serverAddress)}</text>
-
               <line x1="24" y1="${offsetY + 62}" x2="736" y2="${offsetY + 62}" stroke="#27272a"/>
               <text x="24" y="${offsetY + 86}" fill="#a1a1aa" font-size="14" font-style="italic">${esc(fraseAmbiental)}</text>
 
-              <rect x="24" y="${offsetY + 106}" width="171" height="90" rx="8" fill="#131318" stroke="#27272a"/>
-              <text x="36" y="${offsetY + 127}" fill="#71717a" font-size="11.5" font-weight="700">SOBREVIVIENTES</text>
-              <text x="36" y="${offsetY + 156}" fill="#ffffff" font-size="21" font-weight="800">${online} <tspan fill="#71717a" font-size="14.5" font-weight="600">/ ${max}</tspan></text>
-              <rect x="36" y="${offsetY + 172}" width="147" height="6" rx="3" fill="#27272a"/>
-              <rect x="36" y="${offsetY + 172}" width="${barraAncho}" height="6" rx="3" fill="${colorAcento}"/>
+              <!-- 3 Tarjetas de Métricas -->
+              <rect x="24" y="${offsetY + 106}" width="230" height="90" rx="8" fill="#131318" stroke="#27272a"/>
+              <text x="38" y="${offsetY + 127}" fill="#71717a" font-size="11.5" font-weight="700">SOBREVIVIENTES</text>
+              <text x="38" y="${offsetY + 156}" fill="#ffffff" font-size="21" font-weight="800">${online} <tspan fill="#71717a" font-size="14.5" font-weight="600">/ ${max}</tspan></text>
+              <rect x="38" y="${offsetY + 172}" width="204" height="6" rx="3" fill="#27272a"/>
+              <rect x="38" y="${offsetY + 172}" width="${barraAncho}" height="6" rx="3" fill="${colorAcento}"/>
 
-              <rect x="205" y="${offsetY + 106}" width="171" height="90" rx="8" fill="#131318" stroke="#27272a"/>
-              <text x="217" y="${offsetY + 127}" fill="#71717a" font-size="11.5" font-weight="700">SEÑAL DE RED</text>
-              <text x="217" y="${offsetY + 155}" fill="${colorPing}" font-size="15.5" font-weight="800">${esc(textoPing)}</text>
-              <text x="217" y="${offsetY + 178}" fill="#a1a1aa" font-size="12">Puerto TCP activo</text>
+              <rect x="265" y="${offsetY + 106}" width="230" height="90" rx="8" fill="#131318" stroke="#27272a"/>
+              <text x="279" y="${offsetY + 127}" fill="#71717a" font-size="11.5" font-weight="700">SEÑAL DE RED</text>
+              <text x="279" y="${offsetY + 155}" fill="${colorPing}" font-size="16" font-weight="800">${esc(textoPing)}</text>
+              <text x="279" y="${offsetY + 178}" fill="#a1a1aa" font-size="12">Puerto TCP activo</text>
 
-              <rect x="386" y="${offsetY + 106}" width="171" height="90" rx="8" fill="#131318" stroke="#27272a"/>
-              <text x="398" y="${offsetY + 127}" fill="#71717a" font-size="11.5" font-weight="700">${estaOnline ? "TIEMPO EN LÍNEA" : "TIEMPO APAGADO"}</text>
-              <text x="398" y="${offsetY + 156}" fill="#ffffff" font-size="20" font-weight="800">${esc(duracionEstado)}</text>
-              <text x="398" y="${offsetY + 178}" fill="#a1a1aa" font-size="12">Continuo</text>
+              <rect x="506" y="${offsetY + 106}" width="230" height="90" rx="8" fill="#131318" stroke="#27272a"/>
+              <text x="520" y="${offsetY + 127}" fill="#71717a" font-size="11.5" font-weight="700">RÉCORD HISTÓRICO</text>
+              <text x="520" y="${offsetY + 156}" fill="#ffffff" font-size="21" font-weight="800">${recordCant} <tspan fill="#71717a" font-size="14.5" font-weight="600">/ ${max}</tspan></text>
+              <text x="520" y="${offsetY + 178}" fill="#a1a1aa" font-size="12">${esc(recordRel)}</text>
 
-              <rect x="567" y="${offsetY + 106}" width="169" height="90" rx="8" fill="#131318" stroke="#27272a"/>
-              <text x="579" y="${offsetY + 127}" fill="#71717a" font-size="11.5" font-weight="700">RÉCORD HISTÓRICO</text>
-              <text x="579" y="${offsetY + 156}" fill="#ffffff" font-size="21" font-weight="800">${recordCant} <tspan fill="#71717a" font-size="14.5" font-weight="600">/ ${max}</tspan></text>
-              <text x="579" y="${offsetY + 178}" fill="#a1a1aa" font-size="12">${esc(recordRel)}</text>
-
+              <!-- Panel Izquierdo: Conectados -->
               <rect x="24" y="${yPanels}" width="382" height="${altoPanelInferior}" rx="8" fill="#131318" stroke="#27272a"/>
               <text x="36" y="${yPanels + 26}" fill="#ef4444" font-size="12.5" font-weight="800" letter-spacing="0.6">CONECTADOS EN EL SECTOR</text>
               <text x="394" y="${yPanels + 26}" fill="#a1a1aa" font-size="12" font-weight="700" text-anchor="end">${online} ACTIVOS</text>
               <line x1="36" y1="${yPanels + 39}" x2="394" y2="${yPanels + 39}" stroke="#22222b"/>
               ${svgConectados}
 
+              <!-- Panel Derecho: Top Semanal y Recientes -->
               <rect x="418" y="${yPanels}" width="318" height="${altoPanelInferior}" rx="8" fill="#131318" stroke="#27272a"/>
               <text x="432" y="${yPanels + 26}" fill="#ef4444" font-size="12.5" font-weight="800" letter-spacing="0.6">TOP ACTIVOS (SEMANA)</text>
               <line x1="432" y1="${yPanels + 39}" x2="722" y2="${yPanels + 39}" stroke="#22222b"/>
@@ -475,11 +469,9 @@ jobs:
             const pngData = resvg.render();
             const pngBuffer = pngData.asPng();
 
-            const unixActual = Math.floor(ahora / 1000);
-
             const form = new FormData();
             form.append("payload_json", JSON.stringify({
-              content: `-# Actualizado <t:${unixActual}:R>`,
+              content: "",
               embeds: [],
               attachments: []
             }));
