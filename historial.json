@@ -26,13 +26,13 @@
       "ultimoDia": "2026-12-09"
     }
   },
-  "activos": {
-    "Abi_Avellana": {
-      "inicio": 1796794091410,
-      "ultimaVez": 1796800989595
-    }
-  },
+  "activos": {},
   "recientes": [
+    {
+      "nombre": "Abi_Avellana",
+      "salio": 1796801050180,
+      "duracionMs": 6958770
+    },
     {
       "nombre": "pato1234",
       "salio": 1796798953144,
