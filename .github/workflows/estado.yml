@@ -15,7 +15,7 @@ jobs:
       - name: Descargar repositorio e historial
         uses: actions/checkout@v4
 
-      - name: Telemetría completa, rachas y actualización de panel
+      - name: Telemetría, renderizado HUD y actualización de panel
         env:
           WEBHOOK_URL: ${{ secrets.WEBHOOK_URL }}
           MESSAGE_ID: ${{ secrets.MESSAGE_ID }}
@@ -26,6 +26,7 @@ jobs:
           node -e '
           const fs = require("fs");
           const net = require("net");
+          const { execFileSync } = require("child_process");
 
           function formatearDuracion(ms) {
             const minsTotales = Math.max(1, Math.floor(ms / 60000));
@@ -34,6 +35,21 @@ jobs:
             const mins = minsTotales % 60;
             if (dias > 0) return `${dias}d ${horas}h`;
             return horas > 0 ? `${horas}h ${mins}m` : `${mins}m`;
+          }
+
+          function formatearRelativo(ts, ahora) {
+            const mins = Math.max(1, Math.floor((ahora - ts) / 60000));
+            if (mins < 60) return `hace ${mins}m`;
+            const horas = Math.floor(mins / 60);
+            if (horas < 24) return `hace ${horas}h`;
+            const dias = Math.floor(horas / 24);
+            return `hace ${dias}d`;
+          }
+
+          function escaparHTML(str) {
+            return String(str).replace(/[&<>"\x27]/g, c => ({
+              "&": "&", "<": "<", ">": ">", "\"": """, "\x27": "'"
+            }[c]));
           }
 
           function obtenerFechaLocal(ts) {
@@ -112,7 +128,7 @@ jobs:
             const [pingMs, res] = await Promise.all([
               medirPingTCP(process.env.SERVER_HOST, process.env.SERVER_PORT),
               fetch(`https://api.mcsrvstat.us/3/${serverAddress}`, {
-                headers: { "User-Agent": "DiscordStatusWebhook/2.5" }
+                headers: { "User-Agent": "DiscordStatusWebhook/3.0" }
               })
             ]);
 
@@ -213,152 +229,394 @@ jobs:
 
             fs.writeFileSync(archivoHistorial, JSON.stringify(historial, null, 2));
 
-            // Ambientación, color y emoji sincronizados con el ping real
-            let colorEstado = 15158332; // Rojo
-            let tituloEstado = "🔴 SERVIDOR APAGADO";
-            let fraseAmbiental = "*Frecuencia muerta. El servidor se encuentra apagado o reiniciando.*";
-            let textoSenal = "`Sin respuesta`";
+            // Configuración visual del HUD
+            let colorAcento = "#ef4444";
+            let colorEmbed = 15158332;
+            let estadoTexto = "SERVIDOR APAGADO";
+            let fraseAmbiental = "Frecuencia muerta. El servidor se encuentra apagado o reiniciando.";
+            let textoPing = "SIN SEÑAL";
+            let colorPing = "#ef4444";
 
             if (estaOnline) {
-              const latenciaTxt = pingMs !== null ? `${pingMs} ms` : "Activa";
+              estadoTexto = "SERVIDOR EN LÍNEA";
               if (pingMs !== null && pingMs > 220) {
-                colorEstado = 15105570; // Naranja
-                tituloEstado = "🟠 SERVIDOR EN LÍNEA";
-                textoSenal = `\`${latenciaTxt} (Carga alta)\``;
+                colorAcento = "#f97316";
+                colorEmbed = 15105570;
+                textoPing = `${pingMs} ms • ALTA`;
+                colorPing = "#f97316";
               } else if (pingMs !== null && pingMs >= 150) {
-                colorEstado = 16776960; // Amarillo
-                tituloEstado = "🟡 SERVIDOR EN LÍNEA";
-                textoSenal = `\`${latenciaTxt} (Moderada)\``;
+                colorAcento = "#eab308";
+                colorEmbed = 16776960;
+                textoPing = `${pingMs} ms • MEDIA`;
+                colorPing = "#eab308";
               } else {
-                colorEstado = online >= 5 ? 2345329 : 5598765; // Verde
-                tituloEstado = "🟢 SERVIDOR EN LÍNEA";
-                textoSenal = `\`${latenciaTxt} • Estable\``;
+                colorAcento = "#22c55e";
+                colorEmbed = online >= 5 ? 2345329 : 5598765;
+                textoPing = pingMs !== null ? `${pingMs} ms • ESTABLE` : "ACTIVA";
+                colorPing = "#22c55e";
               }
 
               if (online === 0) {
-                fraseAmbiental = "*Perímetro despejado. Ningún sobreviviente transmitiendo en la zona.*";
+                fraseAmbiental = "Perímetro despejado. Ningún sobreviviente transmitiendo en la zona.";
               } else if (online < 5) {
-                fraseAmbiental = "*Señal de radio activa. Pocos sobrevivientes explorando el sector.*";
+                fraseAmbiental = "Señal de radio activa. Pocos sobrevivientes explorando el sector.";
               } else {
-                fraseAmbiental = "*Alta actividad detectada en Zona Delta. Mantente alerta.*";
+                fraseAmbiental = "Alta actividad detectada en Zona Delta. Mantente alerta.";
               }
             }
 
-            const anchoInvisible = "\u2800".repeat(31);
+            // Construir lista de conectados para el HUD
+            const listaJugadores = [];
+            if (estaOnline && online > 0) {
+              for (const nombre of visiblesActuales) {
+                const inicio = typeof historial.activos[nombre] === "number"
+                  ? historial.activos[nombre]
+                  : historial.activos[nombre].inicio;
+                listaJugadores.push({
+                  nombre,
+                  tiempo: formatearDuracion(ahora - inicio),
+                  racha: historial.rachas[nombre]?.dias ?? 1,
+                  anonimo: false
+                });
+              }
+              const ocultosCount = Math.max(0, online - visiblesActuales.length);
+              for (let i = 0; i < ocultosCount; i++) {
+                listaJugadores.push({ nombre: "Anónimo", tiempo: "En línea", racha: 0, anonimo: true });
+              }
+            }
 
-            // EMBED 1 (ARRIBA): Banner superior
-            const embedBanner = {
-              color: colorEstado,
-              image: { url: process.env.BANNER_URL }
-            };
+            const htmlConectados = listaJugadores.length > 0
+              ? listaJugadores.slice(0, 8).map(j => {
+                  const avatarUrl = j.anonimo
+                    ? "https://mc-heads.net/avatar/MHF_Steve/48"
+                    : `https://mc-heads.net/avatar/${encodeURIComponent(j.nombre)}/48`;
+                  const badgeRacha = j.racha >= 2 ? `<span class="racha">🔥 ${j.racha}d</span>` : "";
+                  return `
+                    <div class="player-row">
+                      <img src="${avatarUrl}" onerror="this.src=\x27https://mc-heads.net/avatar/MHF_Steve/48\x27" />
+                      <div class="player-info">
+                        <span class="player-name">${escaparHTML(j.nombre)}</span>
+                        <span class="player-time">Sesión: ${escaparHTML(j.tiempo)}</span>
+                      </div>
+                      ${badgeRacha}
+                    </div>
+                  `;
+                }).join("") + (listaJugadores.length > 8 ? `<div class="empty-msg">+ ${listaJugadores.length - 8} sobrevivientes más...</div>` : "")
+              : `<div class="empty-msg">${estaOnline ? "Nadie conectado en este momento." : "Servidor fuera de línea."}</div>`;
 
-            // EMBED 2 (CENTRO): Estadísticas y bitácora
-            const textoRecientes = historial.recientes.length > 0
-              ? historial.recientes.map(r => {
-                  const unixSeg = Math.floor(r.salio / 1000);
-                  return `\`•\` **${r.nombre}** — <t:${unixSeg}:R>`;
-                }).join("\n")
-              : "*Sin salidas en 24h.*";
-
-            const medallas = ["🥇", "🥈", "🥉"];
+            // Top semanal
             const topRanking = Object.entries(historial.tiempoSemanal)
               .filter(([, ms]) => ms >= 60000)
               .sort((a, b) => b[1] - a[1])
               .slice(0, 3);
 
-            const textoTop = topRanking.length > 0
+            const medallas = ["01", "02", "03"];
+            const htmlTop = topRanking.length > 0
               ? topRanking.map(([nombre, ms], idx) => {
                   const diasRacha = historial.rachas[nombre]?.dias ?? 1;
-                  const badgeRacha = diasRacha >= 2 ? ` 🔥 \`${diasRacha}d\`` : "";
-                  return `${medallas[idx]} **${nombre}** — \`${formatearDuracion(ms)}\`${badgeRacha}`;
-                }).join("\n")
-              : "*Acumulando horas de esta semana...*";
+                  const rachaTxt = diasRacha >= 2 ? ` • 🔥${diasRacha}d` : "";
+                  return `
+                    <div class="stat-row">
+                      <span class="rank">#${medallas[idx]}</span>
+                      <span class="stat-name">${escaparHTML(nombre)}</span>
+                      <span class="stat-val">${formatearDuracion(ms)}${rachaTxt}</span>
+                    </div>
+                  `;
+                }).join("")
+              : `<div class="empty-msg">Acumulando horas de esta semana...</div>`;
 
+            // Recientes 24h
+            const htmlRecientes = historial.recientes.length > 0
+              ? historial.recientes.slice(0, 3).map(r => `
+                  <div class="stat-row">
+                    <span class="dot-gray">•</span>
+                    <span class="stat-name">${escaparHTML(r.nombre)}</span>
+                    <span class="stat-val">${formatearRelativo(r.salio, ahora)}</span>
+                  </div>
+                `).join("")
+              : `<div class="empty-msg">Sin salidas en las últimas 24h.</div>`;
+
+            const pctCapacidad = max > 0 ? Math.min(100, Math.round((online / max) * 100)) : 0;
             const recordCant = historial.record?.cantidad ?? online;
-            const recordUnix = Math.floor((historial.record?.fecha ?? ahora) / 1000);
+            const recordRel = formatearRelativo(historial.record?.fecha ?? ahora, ahora);
 
-            const embedBitacora = {
-              color: colorEstado,
-              title: "📊 ESTADÍSTICAS Y ACTIVIDAD",
-              fields: [
-                {
-                  name: "🕒 Recientes (24h)",
-                  value: textoRecientes,
-                  inline: false
-                },
-                {
-                  name: `\u200B\n🎖️ Top Activos (Semana)`,
-                  value: textoTop,
-                  inline: true
-                },
-                {
-                  name: `\u200B\n🏆 Récord`,
-                  value: `**${recordCant}** / ${max} (<t:${recordUnix}:R>)\n${anchoInvisible}`,
-                  inline: true
-                }
-              ]
+            const html = `<!DOCTYPE html>
+            <html>
+            <head>
+            <meta charset="utf-8" />
+            <style>
+              * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Segoe UI", system-ui, -apple-system, sans-serif; }
+              body {
+                width: 820px;
+                background: #0b0b0e;
+                color: #f4f4f5;
+                padding: 22px;
+                background-image:
+                  radial-gradient(circle at 90% 10%, rgba(220, 38, 38, 0.14), transparent 45%),
+                  linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
+                  linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
+                background-size: 100% 100%, 24px 24px, 24px 24px;
+                border: 1px solid #27272a;
+                border-left: 5px solid ${colorAcento};
+              }
+              .header {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                padding-bottom: 14px;
+                border-bottom: 1px solid #27272a;
+              }
+              .status-badge {
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                font-size: 20px;
+                font-weight: 800;
+                letter-spacing: 0.8px;
+              }
+              .pulse {
+                width: 13px;
+                height: 13px;
+                border-radius: 50%;
+                background: ${colorAcento};
+                box-shadow: 0 0 12px ${colorAcento};
+              }
+              .ip-tag {
+                background: #18181b;
+                border: 1px solid #3f3f46;
+                padding: 5px 11px;
+                border-radius: 6px;
+                font-family: Consolas, monospace;
+                font-size: 13px;
+                color: #e4e4e7;
+              }
+              .ambient {
+                margin: 10px 0 16px 0;
+                font-size: 13.5px;
+                color: #a1a1aa;
+                font-style: italic;
+              }
+              .metrics {
+                display: grid;
+                grid-template-columns: repeat(4, 1fr);
+                gap: 10px;
+                margin-bottom: 16px;
+              }
+              .metric-card {
+                background: #131318;
+                border: 1px solid #27272a;
+                border-radius: 8px;
+                padding: 11px 13px;
+              }
+              .metric-label {
+                font-size: 11px;
+                text-transform: uppercase;
+                letter-spacing: 0.8px;
+                color: #71717a;
+                margin-bottom: 5px;
+                font-weight: 700;
+              }
+              .metric-value {
+                font-size: 17px;
+                font-weight: 800;
+                color: #ffffff;
+              }
+              .metric-sub {
+                font-size: 11.5px;
+                color: #a1a1aa;
+                margin-top: 3px;
+              }
+              .bar-bg {
+                width: 100%;
+                height: 6px;
+                background: #27272a;
+                border-radius: 4px;
+                margin-top: 7px;
+                overflow: hidden;
+              }
+              .bar-fill {
+                width: ${pctCapacidad}%;
+                height: 100%;
+                background: ${colorAcento};
+              }
+              .main-grid {
+                display: grid;
+                grid-template-columns: 1.15fr 0.85fr;
+                gap: 14px;
+              }
+              .panel {
+                background: #131318;
+                border: 1px solid #27272a;
+                border-radius: 8px;
+                padding: 13px 15px;
+              }
+              .panel-title {
+                font-size: 12px;
+                font-weight: 800;
+                text-transform: uppercase;
+                letter-spacing: 0.9px;
+                color: #ef4444;
+                margin-bottom: 10px;
+                display: flex;
+                justify-content: space-between;
+              }
+              .player-row {
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                padding: 6px 8px;
+                background: #18181f;
+                border-radius: 6px;
+                margin-bottom: 6px;
+                border: 1px solid #23232d;
+              }
+              .player-row img {
+                width: 28px;
+                height: 28px;
+                border-radius: 4px;
+                image-rendering: pixelated;
+              }
+              .player-info {
+                display: flex;
+                flex-direction: column;
+                flex: 1;
+              }
+              .player-name {
+                font-size: 13.5px;
+                font-weight: 700;
+                color: #f4f4f5;
+              }
+              .player-time {
+                font-size: 11px;
+                color: #71717a;
+              }
+              .racha {
+                background: rgba(239, 68, 68, 0.15);
+                border: 1px solid rgba(239, 68, 68, 0.4);
+                color: #fca5a5;
+                font-size: 11.5px;
+                font-weight: 700;
+                padding: 2px 7px;
+                border-radius: 5px;
+              }
+              .stat-row {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                padding: 6px 0;
+                border-bottom: 1px solid #1f1f26;
+                font-size: 13px;
+              }
+              .stat-row:last-child { border-bottom: none; }
+              .rank {
+                color: #ef4444;
+                font-weight: 800;
+                font-family: Consolas, monospace;
+                margin-right: 8px;
+              }
+              .dot-gray { color: #52525b; margin-right: 8px; font-weight: bold; }
+              .stat-name { flex: 1; font-weight: 600; color: #e4e4e7; }
+              .stat-val { color: #a1a1aa; font-family: Consolas, monospace; font-size: 12px; }
+              .empty-msg { color: #71717a; font-size: 12.5px; font-style: italic; padding: 6px 0; }
+              .sub-section { margin-top: 12px; padding-top: 10px; border-top: 1px solid #27272a; }
+            </style>
+            </head>
+            <body>
+              <div class="header">
+                <div class="status-badge">
+                  <div class="pulse"></div>
+                  <span>${estadoTexto}</span>
+                </div>
+                <div class="ip-tag">${serverAddress}</div>
+              </div>
+              <div class="ambient">${fraseAmbiental}</div>
+
+              <div class="metrics">
+                <div class="metric-card">
+                  <div class="metric-label">Sobrevivientes</div>
+                  <div class="metric-value">${online} <span style="font-size:13px;color:#71717a;">/ ${max}</span></div>
+                  <div class="bar-bg"><div class="bar-fill"></div></div>
+                </div>
+                <div class="metric-card">
+                  <div class="metric-label">Señal de Red</div>
+                  <div class="metric-value" style="color:${colorPing};font-size:15px;">${textoPing}</div>
+                  <div class="metric-sub">Puerto TCP activo</div>
+                </div>
+                <div class="metric-card">
+                  <div class="metric-label">${estaOnline ? "Tiempo en Línea" : "Tiempo Apagado"}</div>
+                  <div class="metric-value">${duracionEstado}</div>
+                  <div class="metric-sub">Continuo</div>
+                </div>
+                <div class="metric-card">
+                  <div class="metric-label">Récord Histórico</div>
+                  <div class="metric-value">${recordCant} <span style="font-size:13px;color:#71717a;">/ ${max}</span></div>
+                  <div class="metric-sub">${recordRel}</div>
+                </div>
+              </div>
+
+              <div class="main-grid">
+                <div class="panel">
+                  <div class="panel-title">
+                    <span>Conectados en el Sector</span>
+                    <span style="color:#a1a1aa;">${online} ACTIVOS</span>
+                  </div>
+                  ${htmlConectados}
+                </div>
+
+                <div class="panel">
+                  <div class="panel-title"><span>Top Activos (Semana)</span></div>
+                  ${htmlTop}
+
+                  <div class="sub-section">
+                    <div class="panel-title"><span>Recientes (24h)</span></div>
+                    ${htmlRecientes}
+                  </div>
+                </div>
+              </div>
+            </body>
+            </html>`;
+
+            fs.writeFileSync("/tmp/hud.html", html);
+
+            // Renderizar captura PNG en alta definición con Chrome headless
+            const alturaEstimada = Math.max(410, 310 + Math.min(8, Math.max(2, listaJugadores.length)) * 46);
+            execFileSync("google-chrome", [
+              "--headless",
+              "--no-sandbox",
+              "--disable-gpu",
+              "--disable-dev-shm-usage",
+              "--hide-scrollbars",
+              "--force-device-scale-factor=2",
+              `--window-size=820,${alturaEstimada}`,
+              "--screenshot=/tmp/hud.png",
+              "file:///tmp/hud.html"
+            ]);
+
+            // Enviar banner + tarjeta gráfica adjunta al mensaje existente
+            const embedBanner = {
+              color: colorEmbed,
+              image: { url: process.env.BANNER_URL }
             };
 
-            // EMBED 3 (ABAJO): Estado, Jugadores y Conectados ahora
-            const totalBloques = 8;
-            const llenos = max > 0 ? Math.min(totalBloques, Math.round((online / max) * totalBloques)) : 0;
-            const barra = "🟩".repeat(llenos) + "⬛".repeat(totalBloques - llenos);
-
-            let listaConectados = "";
-            if (estaOnline && online > 0) {
-              const visibles = visiblesActuales.map(nombre => {
-                const inicio = typeof historial.activos[nombre] === "number"
-                  ? historial.activos[nombre]
-                  : historial.activos[nombre].inicio;
-                const tiempo = formatearDuracion(ahora - inicio);
-                const diasRacha = historial.rachas[nombre]?.dias ?? 1;
-                const badgeRacha = diasRacha >= 2 ? ` 🔥 \`${diasRacha}d\`` : "";
-                return `\`•\` **${nombre}** — \`${tiempo}\`${badgeRacha}`;
-              });
-              const ocultosCount = Math.max(0, online - visibles.length);
-              const ocultos = Array.from({ length: ocultosCount }, () => "`•` **Anónimo**");
-              const todos = [...visibles, ...ocultos];
-              listaConectados = todos.slice(0, 12).join("\n") + (todos.length > 12 ? `\n*... y ${todos.length - 12} más*` : "");
-            } else if (estaOnline) {
-              listaConectados = "*Nadie conectado en este momento.*";
-            } else {
-              listaConectados = "*Desconectado.*";
-            }
-
-            const embedPrincipal = {
-              color: colorEstado,
-              title: tituloEstado,
-              description: `${fraseAmbiental}`,
-              fields: [
-                {
-                  name: "👥 Jugadores",
-                  value: `**${online}** / ${max}\n${barra}`,
-                  inline: true
-                },
-                {
-                  name: "📡 Señal y Tiempo",
-                  value: `${textoSenal}\n⏱️ \`${duracionEstado}\``,
-                  inline: true
-                },
-                {
-                  name: `\u200B\n📋 Conectados (${online})`,
-                  value: `${listaConectados}\n${anchoInvisible}`,
-                  inline: false
-                }
-              ],
-              footer: {
-                text: "Última verificación"
-              },
+            const embedHud = {
+              color: colorEmbed,
+              image: { url: "attachment://hud.png" },
+              footer: { text: "DELTA ZONE • Telemetría en vivo" },
               timestamp: new Date().toISOString()
             };
 
+            const form = new FormData();
+            form.append("payload_json", JSON.stringify({
+              content: "",
+              embeds: [embedBanner, embedHud],
+              attachments: []
+            }));
+            const pngBuffer = fs.readFileSync("/tmp/hud.png");
+            form.append("files[0]", new Blob([pngBuffer], { type: "image/png" }), "hud.png");
+
             await fetch(`${process.env.WEBHOOK_URL}/messages/${process.env.MESSAGE_ID}`, {
               method: "PATCH",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                content: "",
-                embeds: [embedBanner, embedBitacora, embedPrincipal]
-              })
+              body: form
             });
           })();
           '
@@ -368,5 +626,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add historial.json
-          git diff --staged --quiet || git commit -m "Sincronizar emoji y color con ping [skip ci]"
+          git diff --staged --quiet || git commit -m "Actualizar HUD gráfico y telemetría [skip ci]"
           git push
