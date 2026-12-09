@@ -15,6 +15,9 @@ jobs:
       - name: Descargar repositorio e historial
         uses: actions/checkout@v4
 
+      - name: Instalar renderizador ligero de imagen
+        run: npm install --no-save @resvg/resvg-js
+
       - name: Telemetría, renderizado HUD y actualización de panel
         env:
           WEBHOOK_URL: ${{ secrets.WEBHOOK_URL }}
@@ -26,7 +29,7 @@ jobs:
           node -e '
           const fs = require("fs");
           const net = require("net");
-          const { execFileSync } = require("child_process");
+          const { Resvg } = require("@resvg/resvg-js");
 
           function formatearDuracion(ms) {
             const minsTotales = Math.max(1, Math.floor(ms / 60000));
@@ -46,7 +49,7 @@ jobs:
             return `hace ${dias}d`;
           }
 
-          function escaparHTML(str) {
+          function esc(str) {
             return String(str).replace(/[&<>"\x27]/g, c => ({
               "&": "&", "<": "<", ">": ">", "\"": """, "\x27": "'"
             }[c]));
@@ -92,6 +95,20 @@ jobs:
             });
           }
 
+          async function descargarAvatarBase64(nombre, anonimo) {
+            const url = anonimo
+              ? "https://mc-heads.net/avatar/MHF_Steve/48"
+              : `https://mc-heads.net/avatar/${encodeURIComponent(nombre)}/48`;
+            try {
+              const res = await fetch(url);
+              if (!res.ok) return null;
+              const buf = Buffer.from(await res.arrayBuffer());
+              return `data:image/png;base64,${buf.toString("base64")}`;
+            } catch (e) {
+              return null;
+            }
+          }
+
           (async () => {
             const ahora = Date.now();
             const hoyStr = obtenerFechaLocal(ahora);
@@ -128,7 +145,7 @@ jobs:
             const [pingMs, res] = await Promise.all([
               medirPingTCP(process.env.SERVER_HOST, process.env.SERVER_PORT),
               fetch(`https://api.mcsrvstat.us/3/${serverAddress}`, {
-                headers: { "User-Agent": "DiscordStatusWebhook/3.0" }
+                headers: { "User-Agent": "DiscordStatusWebhook/3.1" }
               })
             ]);
 
@@ -229,7 +246,7 @@ jobs:
 
             fs.writeFileSync(archivoHistorial, JSON.stringify(historial, null, 2));
 
-            // Configuración visual del HUD
+            // Colores y textos del estado
             let colorAcento = "#ef4444";
             let colorEmbed = 15158332;
             let estadoTexto = "SERVIDOR APAGADO";
@@ -265,7 +282,7 @@ jobs:
               }
             }
 
-            // Construir lista de conectados para el HUD
+            // Preparar lista de conectados + avatares en paralelo
             const listaJugadores = [];
             if (estaOnline && online > 0) {
               for (const nombre of visiblesActuales) {
@@ -285,314 +302,171 @@ jobs:
               }
             }
 
-            const htmlConectados = listaJugadores.length > 0
-              ? listaJugadores.slice(0, 8).map(j => {
-                  const avatarUrl = j.anonimo
-                    ? "https://mc-heads.net/avatar/MHF_Steve/48"
-                    : `https://mc-heads.net/avatar/${encodeURIComponent(j.nombre)}/48`;
-                  const badgeRacha = j.racha >= 2 ? `<span class="racha">🔥 ${j.racha}d</span>` : "";
-                  return `
-                    <div class="player-row">
-                      <img src="${avatarUrl}" onerror="this.src=\x27https://mc-heads.net/avatar/MHF_Steve/48\x27" />
-                      <div class="player-info">
-                        <span class="player-name">${escaparHTML(j.nombre)}</span>
-                        <span class="player-time">Sesión: ${escaparHTML(j.tiempo)}</span>
-                      </div>
-                      ${badgeRacha}
-                    </div>
-                  `;
-                }).join("") + (listaJugadores.length > 8 ? `<div class="empty-msg">+ ${listaJugadores.length - 8} sobrevivientes más...</div>` : "")
-              : `<div class="empty-msg">${estaOnline ? "Nadie conectado en este momento." : "Servidor fuera de línea."}</div>`;
+            const visiblesLimitados = listaJugadores.slice(0, 7);
+            const avatares = await Promise.all(
+              visiblesLimitados.map(j => descargarAvatarBase64(j.nombre, j.anonimo))
+            );
 
-            // Top semanal
+            // Dimensiones dinámicas del SVG
+            const filasMinimas = Math.max(3, visiblesLimitados.length);
+            const altoPanelInferior = 52 + filasMinimas * 44 + (listaJugadores.length > 7 ? 24 : 0);
+            const anchoSVG = 820;
+            const altoSVG = 205 + altoPanelInferior + 22;
+
+            // Generar filas SVG de jugadores conectados
+            let svgConectados = "";
+            if (visiblesLimitados.length === 0) {
+              const msgVacio = estaOnline ? "Nadie conectado en este momento." : "Servidor fuera de línea.";
+              svgConectados = `<text x="40" y="295" fill="#71717a" font-size="14" font-style="italic">${esc(msgVacio)}</text>`;
+            } else {
+              visiblesLimitados.forEach((j, idx) => {
+                const y = 262 + idx * 44;
+                const avatar = avatares[idx];
+                const avatarTag = avatar
+                  ? `<image href="${avatar}" x="46" y="${y + 5}" width="26" height="26" />`
+                  : `<rect x="46" y="${y + 5}" width="26" height="26" rx="4" fill="#27272a" />`;
+                const rachaBadge = j.racha >= 2
+                  ? `<rect x="358" y="${y + 7}" width="58" height="22" rx="5" fill="#3b1215" stroke="#991b1b" />
+                     <text x="387" y="${y + 22}" fill="#fca5a5" font-size="12" font-weight="700" text-anchor="middle">${j.racha}d</text>`
+                  : "";
+                svgConectados += `
+                  <rect x="38" y="${y}" width="388" height="36" rx="6" fill="#18181f" stroke="#262630" />
+                  ${avatarTag}
+                  <text x="82" y="${y + 16}" fill="#f4f4f5" font-size="13.5" font-weight="700">${esc(j.nombre)}</text>
+                  <text x="82" y="${y + 30}" fill="#71717a" font-size="11">Sesión: ${esc(j.tiempo)}</text>
+                  ${rachaBadge}
+                `;
+              });
+              if (listaJugadores.length > 7) {
+                const yMas = 262 + visiblesLimitados.length * 44 + 14;
+                svgConectados += `<text x="42" y="${yMas}" fill="#71717a" font-size="12" font-style="italic">+ ${listaJugadores.length - 7} sobrevivientes más...</text>`;
+              }
+            }
+
+            // Generar filas SVG de Top Semanal
             const topRanking = Object.entries(historial.tiempoSemanal)
               .filter(([, ms]) => ms >= 60000)
               .sort((a, b) => b[1] - a[1])
               .slice(0, 3);
 
-            const medallas = ["01", "02", "03"];
-            const htmlTop = topRanking.length > 0
-              ? topRanking.map(([nombre, ms], idx) => {
-                  const diasRacha = historial.rachas[nombre]?.dias ?? 1;
-                  const rachaTxt = diasRacha >= 2 ? ` • 🔥${diasRacha}d` : "";
-                  return `
-                    <div class="stat-row">
-                      <span class="rank">#${medallas[idx]}</span>
-                      <span class="stat-name">${escaparHTML(nombre)}</span>
-                      <span class="stat-val">${formatearDuracion(ms)}${rachaTxt}</span>
-                    </div>
-                  `;
-                }).join("")
-              : `<div class="empty-msg">Acumulando horas de esta semana...</div>`;
+            let svgTop = "";
+            if (topRanking.length === 0) {
+              svgTop = `<text x="462" y="282" fill="#71717a" font-size="13" font-style="italic">Acumulando horas de esta semana...</text>`;
+            } else {
+              topRanking.forEach(([nombre, ms], idx) => {
+                const y = 278 + idx * 28;
+                const diasRacha = historial.rachas[nombre]?.dias ?? 1;
+                const rachaTxt = diasRacha >= 2 ? ` • ${diasRacha}d` : "";
+                svgTop += `
+                  <text x="462" y="${y}" fill="#ef4444" font-size="13" font-weight="800">#0${idx + 1}</text>
+                  <text x="494" y="${y}" fill="#e4e4e7" font-size="13.5" font-weight="600">${esc(nombre)}</text>
+                  <text x="780" y="${y}" fill="#a1a1aa" font-size="12.5" text-anchor="end">${esc(formatearDuracion(ms) + rachaTxt)}</text>
+                  ${idx < topRanking.length - 1 ? `<line x1="462" y1="${y + 9}" x2="780" y2="${y + 9}" stroke="#1f1f27" />` : ""}
+                `;
+              });
+            }
 
-            // Recientes 24h
-            const htmlRecientes = historial.recientes.length > 0
-              ? historial.recientes.slice(0, 3).map(r => `
-                  <div class="stat-row">
-                    <span class="dot-gray">•</span>
-                    <span class="stat-name">${escaparHTML(r.nombre)}</span>
-                    <span class="stat-val">${formatearRelativo(r.salio, ahora)}</span>
-                  </div>
-                `).join("")
-              : `<div class="empty-msg">Sin salidas en las últimas 24h.</div>`;
+            // Generar filas SVG de Recientes (24h)
+            const yBaseRecientes = 382;
+            let svgRecientes = "";
+            if (historial.recientes.length === 0) {
+              svgRecientes = `<text x="462" y="${yBaseRecientes + 26}" fill="#71717a" font-size="13" font-style="italic">Sin salidas en las últimas 24h.</text>`;
+            } else {
+              historial.recientes.slice(0, 3).forEach((r, idx) => {
+                const y = yBaseRecientes + 24 + idx * 26;
+                svgRecientes += `
+                  <text x="462" y="${y}" fill="#52525b" font-size="14" font-weight="bold">•</text>
+                  <text x="478" y="${y}" fill="#e4e4e7" font-size="13.5" font-weight="600">${esc(r.nombre)}</text>
+                  <text x="780" y="${y}" fill="#a1a1aa" font-size="12.5" text-anchor="end">${esc(formatearRelativo(r.salio, ahora))}</text>
+                `;
+              });
+            }
 
-            const pctCapacidad = max > 0 ? Math.min(100, Math.round((online / max) * 100)) : 0;
+            const barraAncho = max > 0 ? Math.min(162, Math.round((online / max) * 162)) : 0;
             const recordCant = historial.record?.cantidad ?? online;
             const recordRel = formatearRelativo(historial.record?.fecha ?? ahora, ahora);
 
-            const html = `<!DOCTYPE html>
-            <html>
-            <head>
-            <meta charset="utf-8" />
-            <style>
-              * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Segoe UI", system-ui, -apple-system, sans-serif; }
-              body {
-                width: 820px;
-                background: #0b0b0e;
-                color: #f4f4f5;
-                padding: 22px;
-                background-image:
-                  radial-gradient(circle at 90% 10%, rgba(220, 38, 38, 0.14), transparent 45%),
-                  linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
-                  linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
-                background-size: 100% 100%, 24px 24px, 24px 24px;
-                border: 1px solid #27272a;
-                border-left: 5px solid ${colorAcento};
-              }
-              .header {
-                display: flex;
-                justify-content: space-between;
-                align-items: center;
-                padding-bottom: 14px;
-                border-bottom: 1px solid #27272a;
-              }
-              .status-badge {
-                display: flex;
-                align-items: center;
-                gap: 10px;
-                font-size: 20px;
-                font-weight: 800;
-                letter-spacing: 0.8px;
-              }
-              .pulse {
-                width: 13px;
-                height: 13px;
-                border-radius: 50%;
-                background: ${colorAcento};
-                box-shadow: 0 0 12px ${colorAcento};
-              }
-              .ip-tag {
-                background: #18181b;
-                border: 1px solid #3f3f46;
-                padding: 5px 11px;
-                border-radius: 6px;
-                font-family: Consolas, monospace;
-                font-size: 13px;
-                color: #e4e4e7;
-              }
-              .ambient {
-                margin: 10px 0 16px 0;
-                font-size: 13.5px;
-                color: #a1a1aa;
-                font-style: italic;
-              }
-              .metrics {
-                display: grid;
-                grid-template-columns: repeat(4, 1fr);
-                gap: 10px;
-                margin-bottom: 16px;
-              }
-              .metric-card {
-                background: #131318;
-                border: 1px solid #27272a;
-                border-radius: 8px;
-                padding: 11px 13px;
-              }
-              .metric-label {
-                font-size: 11px;
-                text-transform: uppercase;
-                letter-spacing: 0.8px;
-                color: #71717a;
-                margin-bottom: 5px;
-                font-weight: 700;
-              }
-              .metric-value {
-                font-size: 17px;
-                font-weight: 800;
-                color: #ffffff;
-              }
-              .metric-sub {
-                font-size: 11.5px;
-                color: #a1a1aa;
-                margin-top: 3px;
-              }
-              .bar-bg {
-                width: 100%;
-                height: 6px;
-                background: #27272a;
-                border-radius: 4px;
-                margin-top: 7px;
-                overflow: hidden;
-              }
-              .bar-fill {
-                width: ${pctCapacidad}%;
-                height: 100%;
-                background: ${colorAcento};
-              }
-              .main-grid {
-                display: grid;
-                grid-template-columns: 1.15fr 0.85fr;
-                gap: 14px;
-              }
-              .panel {
-                background: #131318;
-                border: 1px solid #27272a;
-                border-radius: 8px;
-                padding: 13px 15px;
-              }
-              .panel-title {
-                font-size: 12px;
-                font-weight: 800;
-                text-transform: uppercase;
-                letter-spacing: 0.9px;
-                color: #ef4444;
-                margin-bottom: 10px;
-                display: flex;
-                justify-content: space-between;
-              }
-              .player-row {
-                display: flex;
-                align-items: center;
-                gap: 10px;
-                padding: 6px 8px;
-                background: #18181f;
-                border-radius: 6px;
-                margin-bottom: 6px;
-                border: 1px solid #23232d;
-              }
-              .player-row img {
-                width: 28px;
-                height: 28px;
-                border-radius: 4px;
-                image-rendering: pixelated;
-              }
-              .player-info {
-                display: flex;
-                flex-direction: column;
-                flex: 1;
-              }
-              .player-name {
-                font-size: 13.5px;
-                font-weight: 700;
-                color: #f4f4f5;
-              }
-              .player-time {
-                font-size: 11px;
-                color: #71717a;
-              }
-              .racha {
-                background: rgba(239, 68, 68, 0.15);
-                border: 1px solid rgba(239, 68, 68, 0.4);
-                color: #fca5a5;
-                font-size: 11.5px;
-                font-weight: 700;
-                padding: 2px 7px;
-                border-radius: 5px;
-              }
-              .stat-row {
-                display: flex;
-                align-items: center;
-                justify-content: space-between;
-                padding: 6px 0;
-                border-bottom: 1px solid #1f1f26;
-                font-size: 13px;
-              }
-              .stat-row:last-child { border-bottom: none; }
-              .rank {
-                color: #ef4444;
-                font-weight: 800;
-                font-family: Consolas, monospace;
-                margin-right: 8px;
-              }
-              .dot-gray { color: #52525b; margin-right: 8px; font-weight: bold; }
-              .stat-name { flex: 1; font-weight: 600; color: #e4e4e7; }
-              .stat-val { color: #a1a1aa; font-family: Consolas, monospace; font-size: 12px; }
-              .empty-msg { color: #71717a; font-size: 12.5px; font-style: italic; padding: 6px 0; }
-              .sub-section { margin-top: 12px; padding-top: 10px; border-top: 1px solid #27272a; }
-            </style>
-            </head>
-            <body>
-              <div class="header">
-                <div class="status-badge">
-                  <div class="pulse"></div>
-                  <span>${estadoTexto}</span>
-                </div>
-                <div class="ip-tag">${serverAddress}</div>
-              </div>
-              <div class="ambient">${fraseAmbiental}</div>
+            const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${anchoSVG}" height="${altoSVG}" viewBox="0 0 ${anchoSVG} ${altoSVG}">
+              <defs>
+                <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
+                  <path d="M 24 0 L 0 0 0 24" fill="none" stroke="rgba(255,255,255,0.03)" stroke-width="1"/>
+                </pattern>
+                <radialGradient id="glow" cx="92%" cy="8%" r="55%">
+                  <stop offset="0%" stop-color="#dc2626" stop-opacity="0.18"/>
+                  <stop offset="100%" stop-color="#0b0b0e" stop-opacity="0"/>
+                </radialGradient>
+                <style>
+                  text { font-family: "DejaVu Sans", "Liberation Sans", sans-serif; }
+                </style>
+              </defs>
 
-              <div class="metrics">
-                <div class="metric-card">
-                  <div class="metric-label">Sobrevivientes</div>
-                  <div class="metric-value">${online} <span style="font-size:13px;color:#71717a;">/ ${max}</span></div>
-                  <div class="bar-bg"><div class="bar-fill"></div></div>
-                </div>
-                <div class="metric-card">
-                  <div class="metric-label">Señal de Red</div>
-                  <div class="metric-value" style="color:${colorPing};font-size:15px;">${textoPing}</div>
-                  <div class="metric-sub">Puerto TCP activo</div>
-                </div>
-                <div class="metric-card">
-                  <div class="metric-label">${estaOnline ? "Tiempo en Línea" : "Tiempo Apagado"}</div>
-                  <div class="metric-value">${duracionEstado}</div>
-                  <div class="metric-sub">Continuo</div>
-                </div>
-                <div class="metric-card">
-                  <div class="metric-label">Récord Histórico</div>
-                  <div class="metric-value">${recordCant} <span style="font-size:13px;color:#71717a;">/ ${max}</span></div>
-                  <div class="metric-sub">${recordRel}</div>
-                </div>
-              </div>
+              <!-- Fondo base y cuadrícula táctica -->
+              <rect width="${anchoSVG}" height="${altoSVG}" fill="#0b0b0e"/>
+              <rect width="${anchoSVG}" height="${altoSVG}" fill="url(#grid)"/>
+              <rect width="${anchoSVG}" height="${altoSVG}" fill="url(#glow)"/>
+              <rect x="0.5" y="0.5" width="${anchoSVG - 1}" height="${altoSVG - 1}" fill="none" stroke="#27272a"/>
+              <rect x="0" y="0" width="6" height="${altoSVG}" fill="${colorAcento}"/>
 
-              <div class="main-grid">
-                <div class="panel">
-                  <div class="panel-title">
-                    <span>Conectados en el Sector</span>
-                    <span style="color:#a1a1aa;">${online} ACTIVOS</span>
-                  </div>
-                  ${htmlConectados}
-                </div>
+              <!-- Encabezado -->
+              <circle cx="32" cy="36" r="7" fill="${colorAcento}"/>
+              <text x="48" y="43" fill="#ffffff" font-size="21" font-weight="800" letter-spacing="0.6">${esc(estadoTexto)}</text>
 
-                <div class="panel">
-                  <div class="panel-title"><span>Top Activos (Semana)</span></div>
-                  ${htmlTop}
+              <rect x="615" y="21" width="181" height="28" rx="6" fill="#18181b" stroke="#3f3f46"/>
+              <text x="705" y="39" fill="#e4e4e7" font-size="13" font-weight="600" text-anchor="middle">${esc(serverAddress)}</text>
 
-                  <div class="sub-section">
-                    <div class="panel-title"><span>Recientes (24h)</span></div>
-                    ${htmlRecientes}
-                  </div>
-                </div>
-              </div>
-            </body>
-            </html>`;
+              <line x1="24" y1="60" x2="796" y2="60" stroke="#27272a"/>
+              <text x="24" y="83" fill="#a1a1aa" font-size="13.5" font-style="italic">${esc(fraseAmbiental)}</text>
 
-            fs.writeFileSync("/tmp/hud.html", html);
+              <!-- 4 Tarjetas de Métricas -->
+              <!-- 1. Jugadores -->
+              <rect x="24" y="102" width="185" height="84" rx="8" fill="#131318" stroke="#27272a"/>
+              <text x="36" y="122" fill="#71717a" font-size="11" font-weight="700">SOBREVIVIENTES</text>
+              <text x="36" y="149" fill="#ffffff" font-size="20" font-weight="800">${online} <tspan fill="#71717a" font-size="14" font-weight="600">/ ${max}</tspan></text>
+              <rect x="36" y="164" width="162" height="6" rx="3" fill="#27272a"/>
+              <rect x="36" y="164" width="${barraAncho}" height="6" rx="3" fill="${colorAcento}"/>
 
-            // Renderizar captura PNG en alta definición con Chrome headless
-            const alturaEstimada = Math.max(410, 310 + Math.min(8, Math.max(2, listaJugadores.length)) * 46);
-            execFileSync("google-chrome", [
-              "--headless",
-              "--no-sandbox",
-              "--disable-gpu",
-              "--disable-dev-shm-usage",
-              "--hide-scrollbars",
-              "--force-device-scale-factor=2",
-              `--window-size=820,${alturaEstimada}`,
-              "--screenshot=/tmp/hud.png",
-              "file:///tmp/hud.html"
-            ]);
+              <!-- 2. Señal -->
+              <rect x="219" y="102" width="185" height="84" rx="8" fill="#131318" stroke="#27272a"/>
+              <text x="231" y="122" fill="#71717a" font-size="11" font-weight="700">SEÑAL DE RED</text>
+              <text x="231" y="148" fill="${colorPing}" font-size="15.5" font-weight="800">${esc(textoPing)}</text>
+              <text x="231" y="170" fill="#a1a1aa" font-size="11.5">Puerto TCP activo</text>
 
-            // Enviar banner + tarjeta gráfica adjunta al mensaje existente
+              <!-- 3. Tiempo continuo -->
+              <rect x="414" y="102" width="185" height="84" rx="8" fill="#131318" stroke="#27272a"/>
+              <text x="426" y="122" fill="#71717a" font-size="11" font-weight="700">${estaOnline ? "TIEMPO EN LÍNEA" : "TIEMPO APAGADO"}</text>
+              <text x="426" y="149" fill="#ffffff" font-size="19" font-weight="800">${esc(duracionEstado)}</text>
+              <text x="426" y="170" fill="#a1a1aa" font-size="11.5">Continuo</text>
+
+              <!-- 4. Récord -->
+              <rect x="609" y="102" width="187" height="84" rx="8" fill="#131318" stroke="#27272a"/>
+              <text x="621" y="122" fill="#71717a" font-size="11" font-weight="700">RÉCORD HISTÓRICO</text>
+              <text x="621" y="149" fill="#ffffff" font-size="20" font-weight="800">${recordCant} <tspan fill="#71717a" font-size="14" font-weight="600">/ ${max}</tspan></text>
+              <text x="621" y="170" fill="#a1a1aa" font-size="11.5">${esc(recordRel)}</text>
+
+              <!-- Panel Izquierdo: Conectados -->
+              <rect x="24" y="202" width="416" height="${altoPanelInferior}" rx="8" fill="#131318" stroke="#27272a"/>
+              <text x="38" y="226" fill="#ef4444" font-size="12" font-weight="800" letter-spacing="0.8">CONECTADOS EN EL SECTOR</text>
+              <text x="426" y="226" fill="#a1a1aa" font-size="11.5" font-weight="700" text-anchor="end">${online} ACTIVOS</text>
+              <line x1="38" y1="238" x2="426" y2="238" stroke="#22222b"/>
+              ${svgConectados}
+
+              <!-- Panel Derecho: Top Semanal y Recientes -->
+              <rect x="450" y="202" width="346" height="${altoPanelInferior}" rx="8" fill="#131318" stroke="#27272a"/>
+              <text x="462" y="226" fill="#ef4444" font-size="12" font-weight="800" letter-spacing="0.8">TOP ACTIVOS (SEMANA)</text>
+              <line x1="462" y1="238" x2="780" y2="238" stroke="#22222b"/>
+              ${svgTop}
+
+              <line x1="462" y1="364" x2="780" y2="364" stroke="#27272a"/>
+              <text x="462" y="384" fill="#ef4444" font-size="12" font-weight="800" letter-spacing="0.8">RECIENTES (24H)</text>
+              ${svgRecientes}
+            </svg>`;
+
+            const resvg = new Resvg(svg, {
+              fitTo: { mode: "width", value: 1640 }
+            });
+            const pngData = resvg.render();
+            const pngBuffer = pngData.asPng();
+
             const embedBanner = {
               color: colorEmbed,
               image: { url: process.env.BANNER_URL }
@@ -611,7 +485,6 @@ jobs:
               embeds: [embedBanner, embedHud],
               attachments: []
             }));
-            const pngBuffer = fs.readFileSync("/tmp/hud.png");
             form.append("files[0]", new Blob([pngBuffer], { type: "image/png" }), "hud.png");
 
             await fetch(`${process.env.WEBHOOK_URL}/messages/${process.env.MESSAGE_ID}`, {
