@@ -24,7 +24,6 @@ jobs:
           MESSAGE_ID: ${{ secrets.MESSAGE_ID }}
           SERVER_HOST: "172.96.12.84"
           SERVER_PORT: "26002"
-          BANNER_URL: "https://i.ibb.co/7JzSfdY5/dez.png"
         run: |
           node << 'EOF'
           const fs = require("fs");
@@ -98,7 +97,7 @@ jobs:
             try {
               const res = await fetch(url, {
                 headers: {
-                  "User-Agent": "Mozilla/5.0 (compatible; DeltaZoneHUD/5.4)",
+                  "User-Agent": "Mozilla/5.0 (compatible; DeltaZoneHUD/6.0)",
                   "Accept": "image/png,image/*;q=0.9,*/*;q=0.8"
                 }
               });
@@ -163,12 +162,11 @@ jobs:
               historial.tiempoSemanal = {};
             }
 
-            const [pingMs, res, bannerBase64] = await Promise.all([
+            const [pingMs, res] = await Promise.all([
               medirPingTCP(process.env.SERVER_HOST, process.env.SERVER_PORT),
               fetch(`https://api.mcsrvstat.us/3/${serverAddress}`, {
-                headers: { "User-Agent": "DiscordStatusWebhook/5.4" }
-              }),
-              descargarImagenBase64(process.env.BANNER_URL)
+                headers: { "User-Agent": "DiscordStatusWebhook/6.0" }
+              })
             ]);
 
             const data = await res.json();
@@ -294,58 +292,48 @@ jobs:
               slotsVisibles.map(j => descargarAvatarBase64(j.nombre, j.anonimo))
             );
 
-            // Geometría PANORÁMICA FIJA (900 x 420 px)
+            // Geometría PANORÁMICA SIN BANNER (900 x 420 px -> letras y avatares más grandes)
             const anchoSVG = 900;
             const altoSVG = 420;
-            const altoBanner = 104;
-            const yHeader = altoBanner + 8;
-            const yPanels = 204;
-            const altoPanel = 198;
-
-            let svgBanner = "";
-            if (bannerBase64) {
-              svgBanner = `
-                <image href="${bannerBase64}" x="6" y="0" width="${anchoSVG - 6}" height="${altoBanner}" preserveAspectRatio="xMidYMid slice" />
-                <rect x="6" y="0" width="${anchoSVG - 6}" height="${altoBanner}" fill="url(#bannerFade)" />
-                <line x1="6" y1="${altoBanner}" x2="${anchoSVG}" y2="${altoBanner}" stroke="#27272a" />
-              `;
-            }
+            const yHeader = 18;
+            const yPanels = 120;
+            const altoPanel = 282;
 
             // Panel 1 (Izquierda): Conectados ahora en cuadrícula 2x3 (x=22, w=346)
             let svgConectados = "";
             if (slotsVisibles.length === 0) {
               const msgVacio = estaOnline ? "Nadie conectado ahora." : "Servidor apagado.";
-              svgConectados = `<text x="38" y="${yPanels + 86}" fill="#71717a" font-size="15.5" font-style="italic">${esc(msgVacio)}</text>`;
+              svgConectados = `<text x="38" y="${yPanels + 106}" fill="#71717a" font-size="18" font-style="italic">${esc(msgVacio)}</text>`;
             } else {
               slotsVisibles.forEach((j, idx) => {
                 const col = idx % 2;
                 const row = Math.floor(idx / 2);
                 const x = 32 + col * 165;
-                const y = yPanels + 50 + row * 46;
+                const y = yPanels + 62 + row * 68;
                 const avatar = avatares[idx];
                 const avatarTag = avatar
-                  ? `<image href="${avatar}" x="${x + 7}" y="${y + 7}" width="26" height="26" />`
-                  : `<rect x="${x + 7}" y="${y + 7}" width="26" height="26" rx="4" fill="#27272a" />`;
+                  ? `<image href="${avatar}" x="${x + 9}" y="${y + 13}" width="32" height="32" />`
+                  : `<rect x="${x + 9}" y="${y + 13}" width="32" height="32" rx="4" fill="#27272a" />`;
 
                 svgConectados += `
-                  <rect x="${x}" y="${y}" width="160" height="40" rx="6" fill="#18181f" stroke="#262630" />
+                  <rect x="${x}" y="${y}" width="160" height="58" rx="7" fill="#18181f" stroke="#262630" />
                   ${avatarTag}
-                  <text x="${x + 39}" y="${y + 18}" fill="#f4f4f5" font-size="13" font-weight="700">${esc(j.nombre)}</text>
-                  <text x="${x + 39}" y="${y + 33}" fill="#8e8e98" font-size="11">${esc(j.tiempo)}</text>
+                  <text x="${x + 48}" y="${y + 26}" fill="#f4f4f5" font-size="14.5" font-weight="700">${esc(j.nombre)}</text>
+                  <text x="${x + 48}" y="${y + 45}" fill="#a1a1aa" font-size="13">${esc(j.tiempo)}</text>
                 `;
               });
 
               if (hayExcedente) {
                 const x = 32 + 165;
-                const y = yPanels + 50 + 2 * 46;
+                const y = yPanels + 62 + 2 * 68;
                 svgConectados += `
-                  <rect x="${x}" y="${y}" width="160" height="40" rx="6" fill="#18181f" stroke="#3f3f46" stroke-dasharray="3 2" />
-                  <text x="${x + 80}" y="${y + 25}" fill="#fca5a5" font-size="12.5" font-weight="700" text-anchor="middle">+ ${excedenteCount} más en línea</text>
+                  <rect x="${x}" y="${y}" width="160" height="58" rx="7" fill="#18181f" stroke="#3f3f46" stroke-dasharray="3 2" />
+                  <text x="${x + 80}" y="${y + 34}" fill="#fca5a5" font-size="14" font-weight="700" text-anchor="middle">+ ${excedenteCount} más</text>
                 `;
               }
             }
 
-            // Panel 2 (Centro): Top Activos Semana — 4 filas sin racha (x=380, w=274)
+            // Panel 2 (Centro): Top Activos Semana — 4 filas amplias (x=380, w=274)
             const topRanking = Object.entries(historial.tiempoSemanal)
               .filter(([, ms]) => ms >= 60000)
               .sort((a, b) => b[1] - a[1])
@@ -353,32 +341,32 @@ jobs:
 
             let svgTop = "";
             if (topRanking.length === 0) {
-              svgTop = `<text x="394" y="${yPanels + 86}" fill="#71717a" font-size="14.5" font-style="italic">Acumulando horas...</text>`;
+              svgTop = `<text x="394" y="${yPanels + 106}" fill="#71717a" font-size="17" font-style="italic">Acumulando horas...</text>`;
             } else {
               topRanking.forEach(([nombre, ms], idx) => {
-                const y = yPanels + 64 + idx * 34;
+                const y = yPanels + 86 + idx * 52;
                 svgTop += `
-                  <text x="394" y="${y}" fill="#ef4444" font-size="13.5" font-weight="800">#0${idx + 1}</text>
-                  <text x="425" y="${y}" fill="#f4f4f5" font-size="13.5" font-weight="700">${esc(nombre)}</text>
-                  <text x="640" y="${y}" fill="#a1a1aa" font-size="12" font-weight="600" text-anchor="end">${esc(formatearDuracion(ms))}</text>
-                  ${idx < topRanking.length - 1 ? `<line x1="394" y1="${y + 11}" x2="640" y2="${y + 11}" stroke="#1f1f27" />` : ""}
+                  <text x="394" y="${y}" fill="#ef4444" font-size="16" font-weight="800">#0${idx + 1}</text>
+                  <text x="432" y="${y}" fill="#f4f4f5" font-size="16" font-weight="700">${esc(nombre)}</text>
+                  <text x="640" y="${y}" fill="#a1a1aa" font-size="14.5" font-weight="600" text-anchor="end">${esc(formatearDuracion(ms))}</text>
+                  ${idx < topRanking.length - 1 ? `<line x1="394" y1="${y + 18}" x2="640" y2="${y + 18}" stroke="#1f1f27" />` : ""}
                 `;
               });
             }
 
-            // Panel 3 (Derecha): Recientes 24h — 4 filas (x=666, w=212)
+            // Panel 3 (Derecha): Recientes 24h — 4 filas amplias (x=666, w=212)
             const recientesMostrar = historial.recientes.slice(0, 4);
             let svgRecientes = "";
             if (recientesMostrar.length === 0) {
-              svgRecientes = `<text x="680" y="${yPanels + 86}" fill="#71717a" font-size="14.5" font-style="italic">Sin salidas (24h).</text>`;
+              svgRecientes = `<text x="680" y="${yPanels + 106}" fill="#71717a" font-size="17" font-style="italic">Sin salidas (24h).</text>`;
             } else {
               recientesMostrar.forEach((r, idx) => {
-                const y = yPanels + 64 + idx * 34;
+                const y = yPanels + 86 + idx * 52;
                 svgRecientes += `
-                  <text x="680" y="${y}" fill="#ef4444" font-size="14" font-weight="bold">•</text>
-                  <text x="693" y="${y}" fill="#f4f4f5" font-size="13.5" font-weight="600">${esc(r.nombre)}</text>
-                  <text x="864" y="${y}" fill="#a1a1aa" font-size="12" text-anchor="end">${esc(formatearRelativo(r.salio, ahora))}</text>
-                  ${idx < recientesMostrar.length - 1 ? `<line x1="680" y1="${y + 11}" x2="864" y2="${y + 11}" stroke="#1f1f27" />` : ""}
+                  <text x="680" y="${y}" fill="#ef4444" font-size="16" font-weight="bold">•</text>
+                  <text x="696" y="${y}" fill="#f4f4f5" font-size="15.5" font-weight="600">${esc(r.nombre)}</text>
+                  <text x="864" y="${y}" fill="#a1a1aa" font-size="14" text-anchor="end">${esc(formatearRelativo(r.salio, ahora))}</text>
+                  ${idx < recientesMostrar.length - 1 ? `<line x1="680" y1="${y + 18}" x2="864" y2="${y + 18}" stroke="#1f1f27" />` : ""}
                 `;
               });
             }
@@ -390,15 +378,10 @@ jobs:
                 <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
                   <path d="M 24 0 L 0 0 0 24" fill="none" stroke="rgba(255,255,255,0.03)" stroke-width="1"/>
                 </pattern>
-                <radialGradient id="glow" cx="92%" cy="18%" r="55%">
-                  <stop offset="0%" stop-color="#dc2626" stop-opacity="0.16"/>
+                <radialGradient id="glow" cx="15%" cy="15%" r="60%">
+                  <stop offset="0%" stop-color="#dc2626" stop-opacity="0.18"/>
                   <stop offset="100%" stop-color="#0b0b0e" stop-opacity="0"/>
                 </radialGradient>
-                <linearGradient id="bannerFade" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stop-color="#0b0b0e" stop-opacity="0.08"/>
-                  <stop offset="65%" stop-color="#0b0b0e" stop-opacity="0.35"/>
-                  <stop offset="100%" stop-color="#0b0b0e" stop-opacity="1"/>
-                </linearGradient>
                 <style>
                   text { font-family: "DejaVu Sans", "Liberation Sans", sans-serif; }
                 </style>
@@ -407,43 +390,43 @@ jobs:
               <rect width="${anchoSVG}" height="${altoSVG}" fill="#0b0b0e"/>
               <rect width="${anchoSVG}" height="${altoSVG}" fill="url(#grid)"/>
               <rect width="${anchoSVG}" height="${altoSVG}" fill="url(#glow)"/>
-              ${svgBanner}
               <rect x="0.5" y="0.5" width="${anchoSVG - 1}" height="${altoSVG - 1}" fill="none" stroke="#27272a"/>
               <rect x="0" y="0" width="6" height="${altoSVG}" fill="${colorAcento}"/>
 
-              <!-- Izquierda del Header: Estado centrado verticalmente -->
-              <circle cx="36" cy="${yHeader + 40}" r="9" fill="${colorAcento}"/>
-              <text x="55" y="${yHeader + 48}" fill="#ffffff" font-size="25" font-weight="800" letter-spacing="0.4">${esc(estadoTexto)}</text>
+              <!-- Izquierda del Header: DELTA ZONE + Estado -->
+              <text x="26" y="${yHeader + 24}" fill="#ef4444" font-size="14" font-weight="800" letter-spacing="2">DELTA ZONE</text>
+              <circle cx="36" cy="${yHeader + 56}" r="10" fill="${colorAcento}"/>
+              <text x="56" y="${yHeader + 65}" fill="#ffffff" font-size="27" font-weight="800" letter-spacing="0.4">${esc(estadoTexto)}</text>
 
-              <!-- Derecha del Header: 2 Tarjetas de Métricas (Sobrevivientes + Señal de Red) -->
-              <rect x="402" y="${yHeader + 4}" width="232" height="72" rx="8" fill="#131318" stroke="#27272a"/>
-              <text x="418" y="${yHeader + 22}" fill="#8e8e98" font-size="11" font-weight="800">SOBREVIVIENTES</text>
-              <text x="418" y="${yHeader + 48}" fill="#ffffff" font-size="22" font-weight="800">${online} <tspan fill="#71717a" font-size="14.5" font-weight="600">/ ${max}</tspan></text>
-              <rect x="418" y="${yHeader + 60}" width="200" height="5" rx="2.5" fill="#27272a"/>
-              <rect x="418" y="${yHeader + 60}" width="${barraAncho}" height="5" rx="2.5" fill="${colorAcento}"/>
+              <!-- Derecha del Header: 2 Tarjetas de Métricas -->
+              <rect x="402" y="${yHeader}" width="232" height="84" rx="8" fill="#131318" stroke="#27272a"/>
+              <text x="418" y="${yHeader + 22}" fill="#8e8e98" font-size="12.5" font-weight="800">SOBREVIVIENTES</text>
+              <text x="418" y="${yHeader + 55}" fill="#ffffff" font-size="28" font-weight="800">${online} <tspan fill="#71717a" font-size="17" font-weight="600">/ ${max}</tspan></text>
+              <rect x="418" y="${yHeader + 69}" width="200" height="6" rx="3" fill="#27272a"/>
+              <rect x="418" y="${yHeader + 69}" width="${barraAncho}" height="6" rx="3" fill="${colorAcento}"/>
 
-              <rect x="646" y="${yHeader + 4}" width="232" height="72" rx="8" fill="#131318" stroke="#27272a"/>
-              <text x="662" y="${yHeader + 22}" fill="#8e8e98" font-size="11" font-weight="800">SEÑAL DE RED</text>
-              <text x="662" y="${yHeader + 54}" fill="${colorPing}" font-size="23" font-weight="800">${esc(textoPing)}</text>
+              <rect x="646" y="${yHeader}" width="232" height="84" rx="8" fill="#131318" stroke="#27272a"/>
+              <text x="662" y="${yHeader + 22}" fill="#8e8e98" font-size="12.5" font-weight="800">SEÑAL DE RED</text>
+              <text x="662" y="${yHeader + 62}" fill="${colorPing}" font-size="28" font-weight="800">${esc(textoPing)}</text>
 
               <!-- 3 Columnas Inferiores -->
               <!-- Columna 1: Conectados ahora -->
               <rect x="22" y="${yPanels}" width="346" height="${altoPanel}" rx="8" fill="#131318" stroke="#27272a"/>
-              <text x="34" y="${yPanels + 26}" fill="#ef4444" font-size="13" font-weight="800" letter-spacing="0.5">CONECTADOS AHORA</text>
-              <text x="354" y="${yPanels + 26}" fill="#a1a1aa" font-size="12.5" font-weight="700" text-anchor="end">${online} ACTIVOS</text>
-              <line x1="34" y1="${yPanels + 38}" x2="354" y2="${yPanels + 38}" stroke="#22222b"/>
+              <text x="34" y="${yPanels + 30}" fill="#ef4444" font-size="15" font-weight="800" letter-spacing="0.5">CONECTADOS AHORA</text>
+              <text x="354" y="${yPanels + 30}" fill="#a1a1aa" font-size="14" font-weight="700" text-anchor="end">${online} ACTIVOS</text>
+              <line x1="34" y1="${yPanels + 44}" x2="354" y2="${yPanels + 44}" stroke="#22222b"/>
               ${svgConectados}
 
               <!-- Columna 2: Top Activos -->
               <rect x="380" y="${yPanels}" width="274" height="${altoPanel}" rx="8" fill="#131318" stroke="#27272a"/>
-              <text x="394" y="${yPanels + 26}" fill="#ef4444" font-size="13" font-weight="800" letter-spacing="0.5">TOP ACTIVOS (SEMANA)</text>
-              <line x1="394" y1="${yPanels + 38}" x2="640" y2="${yPanels + 38}" stroke="#22222b"/>
+              <text x="394" y="${yPanels + 30}" fill="#ef4444" font-size="15" font-weight="800" letter-spacing="0.5">TOP ACTIVOS (SEMANA)</text>
+              <line x1="394" y1="${yPanels + 44}" x2="640" y2="${yPanels + 44}" stroke="#22222b"/>
               ${svgTop}
 
               <!-- Columna 3: Recientes -->
               <rect x="666" y="${yPanels}" width="212" height="${altoPanel}" rx="8" fill="#131318" stroke="#27272a"/>
-              <text x="680" y="${yPanels + 26}" fill="#ef4444" font-size="13" font-weight="800" letter-spacing="0.5">RECIENTES (24H)</text>
-              <line x1="680" y1="${yPanels + 38}" x2="864" y2="${yPanels + 38}" stroke="#22222b"/>
+              <text x="680" y="${yPanels + 30}" fill="#ef4444" font-size="15" font-weight="800" letter-spacing="0.5">RECIENTES (24H)</text>
+              <line x1="680" y1="${yPanels + 44}" x2="864" y2="${yPanels + 44}" stroke="#22222b"/>
               ${svgRecientes}
             </svg>`;
 
@@ -473,5 +456,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add historial.json
-          git diff --staged --quiet || git commit -m "Actualizar HUD panorámico [skip ci]"
+          git diff --staged --quiet || git commit -m "Actualizar HUD sin banner [skip ci]"
           git push
