@@ -9,13 +9,13 @@
     "pato1234": 599415,
     "tyronmtz": 2941812
   },
-  "activos": {
-    "tyronmtz": {
-      "inicio": 1796850372833,
-      "ultimaVez": 1796853314645
-    }
-  },
+  "activos": {},
   "recientes": [
+    {
+      "nombre": "tyronmtz",
+      "salio": 1796853371724,
+      "duracionMs": 2998891
+    },
     {
       "nombre": "Abi_Avellana",
       "salio": 1796801050180,
