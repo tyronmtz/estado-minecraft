@@ -97,7 +97,7 @@ jobs:
             try {
               const res = await fetch(url, {
                 headers: {
-                  "User-Agent": "Mozilla/5.0 (compatible; DeltaZoneHUD/7.2)",
+                  "User-Agent": "Mozilla/5.0 (compatible; DeltaZoneHUD/7.3)",
                   "Accept": "image/png,image/*;q=0.9,*/*;q=0.8"
                 }
               });
@@ -175,7 +175,7 @@ jobs:
             const [pingMs, res] = await Promise.all([
               medirPingTCP(process.env.SERVER_HOST, process.env.SERVER_PORT),
               fetch(`https://api.mcsrvstat.us/3/${serverAddress}`, {
-                headers: { "User-Agent": "DiscordStatusWebhook/7.2" }
+                headers: { "User-Agent": "DiscordStatusWebhook/7.3" }
               })
             ]);
 
@@ -306,52 +306,52 @@ jobs:
               slotsVisibles.map(j => descargarAvatarBase64(j.nombre, j.anonimo))
             );
 
-            // Geometría PANORÁMICA FIJA (900 x 420 px)
+            // Geometría PANORÁMICA AJUSTADA AL BORDE (900 x 420 px, margen mínimo 8px)
             const anchoSVG = 900;
             const altoSVG = 420;
-            const yHeader = 18;
-            const yPanels = 120;
-            const altoPanel = 282;
+            const yHeader = 10;
+            const yPanels = 106;
+            const altoPanel = 304;
 
-            // Panel 1 (Izquierda): Conectados ahora en cuadrícula 2x3 (x=22, w=336)
+            // Panel 1 (Izquierda): Conectados ahora en cuadrícula 2x3 (x=14, w=348)
             let svgConectados = "";
             if (slotsVisibles.length === 0) {
               const msgVacio = estaOnline ? "Nadie conectado ahora." : "Servidor apagado.";
-              svgConectados = `<text x="36" y="${yPanels + 106}" fill="#71717a" font-size="18" font-style="italic">${esc(msgVacio)}</text>`;
+              svgConectados = `<text x="28" y="${yPanels + 114}" fill="#71717a" font-size="18.5" font-style="italic">${esc(msgVacio)}</text>`;
             } else {
               slotsVisibles.forEach((j, idx) => {
                 const col = idx % 2;
                 const row = Math.floor(idx / 2);
-                const x = 31 + col * 160;
-                const y = yPanels + 62 + row * 68;
+                const x = 22 + col * 168;
+                const y = yPanels + 64 + row * 74;
                 const avatar = avatares[idx];
                 const avatarTag = avatar
-                  ? `<rect x="${x + 7}" y="${y + 12}" width="34" height="34" fill="#070709" /><image href="${avatar}" x="${x + 8}" y="${y + 13}" width="32" height="32" image-rendering="pixelated" />`
-                  : `<rect x="${x + 8}" y="${y + 13}" width="32" height="32" fill="#27272a" />`;
+                  ? `<rect x="${x + 7}" y="${y + 14}" width="36" height="36" fill="#070709" /><image href="${avatar}" x="${x + 8}" y="${y + 15}" width="34" height="34" image-rendering="pixelated" />`
+                  : `<rect x="${x + 8}" y="${y + 15}" width="34" height="34" fill="#27272a" />`;
 
                 svgConectados += `
-                  <rect x="${x}" y="${y}" width="156" height="58" fill="#1b1b22" />
-                  <rect x="${x}" y="${y}" width="156" height="2" fill="#30303b" />
-                  <rect x="${x}" y="${y}" width="2" height="58" fill="#30303b" />
-                  <rect x="${x}" y="${y + 56}" width="156" height="2" fill="#08080b" />
-                  <rect x="${x + 154}" y="${y}" width="2" height="58" fill="#08080b" />
+                  <rect x="${x}" y="${y}" width="164" height="64" fill="#1b1b22" />
+                  <rect x="${x}" y="${y}" width="164" height="2" fill="#30303b" />
+                  <rect x="${x}" y="${y}" width="2" height="64" fill="#30303b" />
+                  <rect x="${x}" y="${y + 62}" width="164" height="2" fill="#08080b" />
+                  <rect x="${x + 162}" y="${y}" width="2" height="64" fill="#08080b" />
                   ${avatarTag}
-                  <text x="${x + 46}" y="${y + 26}" fill="#f4f4f5" font-size="14" font-weight="700">${esc(j.nombre)}</text>
-                  <text x="${x + 46}" y="${y + 45}" fill="#a1a1aa" font-size="12.5">${esc(j.tiempo)}</text>
+                  <text x="${x + 48}" y="${y + 29}" fill="#f4f4f5" font-size="14.5" font-weight="700">${esc(j.nombre)}</text>
+                  <text x="${x + 48}" y="${y + 49}" fill="#a1a1aa" font-size="13">${esc(j.tiempo)}</text>
                 `;
               });
 
               if (hayExcedente) {
-                const x = 31 + 160;
-                const y = yPanels + 62 + 2 * 68;
+                const x = 22 + 168;
+                const y = yPanels + 64 + 2 * 74;
                 svgConectados += `
-                  <rect x="${x}" y="${y}" width="156" height="58" fill="#1b1b22" stroke="#3f3f46" stroke-dasharray="4 3" />
-                  <text x="${x + 78}" y="${y + 34}" fill="#fca5a5" font-size="14" font-weight="700" text-anchor="middle">+ ${excedenteCount} más</text>
+                  <rect x="${x}" y="${y}" width="164" height="64" fill="#1b1b22" stroke="#3f3f46" stroke-dasharray="4 3" />
+                  <text x="${x + 82}" y="${y + 37}" fill="#fca5a5" font-size="14.5" font-weight="700" text-anchor="middle">+ ${excedenteCount} más</text>
                 `;
               }
             }
 
-            // Panel 2 (Centro): Top Activos Semana (x=370, w=266)
+            // Panel 2 (Centro): Top Activos Semana (x=370, w=274)
             const topRanking = Object.entries(historial.tiempoSemanal)
               .filter(([, ms]) => ms >= 60000)
               .sort((a, b) => b[1] - a[1])
@@ -359,32 +359,32 @@ jobs:
 
             let svgTop = "";
             if (topRanking.length === 0) {
-              svgTop = `<text x="384" y="${yPanels + 106}" fill="#71717a" font-size="17" font-style="italic">Acumulando horas...</text>`;
+              svgTop = `<text x="384" y="${yPanels + 114}" fill="#71717a" font-size="17.5" font-style="italic">Acumulando horas...</text>`;
             } else {
               topRanking.forEach(([nombre, ms], idx) => {
-                const y = yPanels + 86 + idx * 52;
+                const y = yPanels + 92 + idx * 56;
                 svgTop += `
-                  <text x="384" y="${y}" fill="#ef4444" font-size="15.5" font-weight="800">#0${idx + 1}</text>
-                  <text x="420" y="${y}" fill="#f4f4f5" font-size="15.5" font-weight="700">${esc(nombre)}</text>
-                  <text x="622" y="${y}" fill="#a1a1aa" font-size="14" font-weight="600" text-anchor="end">${esc(formatearDuracion(ms))}</text>
-                  ${idx < topRanking.length - 1 ? `<line x1="384" y1="${y + 18}" x2="622" y2="${y + 18}" stroke="#22222b" />` : ""}
+                  <text x="384" y="${y}" fill="#ef4444" font-size="16" font-weight="800">#0${idx + 1}</text>
+                  <text x="422" y="${y}" fill="#f4f4f5" font-size="16" font-weight="700">${esc(nombre)}</text>
+                  <text x="630" y="${y}" fill="#a1a1aa" font-size="14.5" font-weight="600" text-anchor="end">${esc(formatearDuracion(ms))}</text>
+                  ${idx < topRanking.length - 1 ? `<line x1="384" y1="${y + 20}" x2="630" y2="${y + 20}" stroke="#22222b" />` : ""}
                 `;
               });
             }
 
-            // Panel 3 (Derecha): Recientes 24h — más ancho para evitar choques (x=648, w=230)
+            // Panel 3 (Derecha): Recientes 24h (x=652, w=238)
             const recientesMostrar = historial.recientes.slice(0, 4);
             let svgRecientes = "";
             if (recientesMostrar.length === 0) {
-              svgRecientes = `<text x="662" y="${yPanels + 106}" fill="#71717a" font-size="17" font-style="italic">Sin salidas (24h).</text>`;
+              svgRecientes = `<text x="666" y="${yPanels + 114}" fill="#71717a" font-size="17.5" font-style="italic">Sin salidas (24h).</text>`;
             } else {
               recientesMostrar.forEach((r, idx) => {
-                const y = yPanels + 86 + idx * 52;
+                const y = yPanels + 92 + idx * 56;
                 svgRecientes += `
-                  <rect x="662" y="${y - 8}" width="5" height="5" fill="#ef4444" />
-                  <text x="674" y="${y}" fill="#f4f4f5" font-size="14.5" font-weight="600">${esc(r.nombre)}</text>
-                  <text x="866" y="${y}" fill="#a1a1aa" font-size="13.5" text-anchor="end">${esc(formatearRelativo(r.salio, ahora))}</text>
-                  ${idx < recientesMostrar.length - 1 ? `<line x1="662" y1="${y + 18}" x2="866" y2="${y + 18}" stroke="#22222b" />` : ""}
+                  <rect x="666" y="${y - 9}" width="6" height="6" fill="#ef4444" />
+                  <text x="679" y="${y}" fill="#f4f4f5" font-size="15" font-weight="600">${esc(r.nombre)}</text>
+                  <text x="878" y="${y}" fill="#a1a1aa" font-size="14" text-anchor="end">${esc(formatearRelativo(r.salio, ahora))}</text>
+                  ${idx < recientesMostrar.length - 1 ? `<line x1="666" y1="${y + 20}" x2="878" y2="${y + 20}" stroke="#22222b" />` : ""}
                 `;
               });
             }
@@ -394,20 +394,20 @@ jobs:
             const bloquesLlenos = max > 0 ? Math.min(bloquesTotal, Math.round((online / max) * bloquesTotal)) : 0;
             let svgBloques = "";
             for (let b = 0; b < bloquesTotal; b++) {
-              const bx = 418 + b * 20;
+              const bx = 414 + b * 21;
               const activo = b < bloquesLlenos;
               svgBloques += `
-                <rect x="${bx}" y="${yHeader + 66}" width="16" height="8" fill="${activo ? colorAcento : "#23232c"}" />
-                <rect x="${bx}" y="${yHeader + 66}" width="16" height="2" fill="${activo ? "rgba(255,255,255,0.3)" : "#2f2f3a"}" />
+                <rect x="${bx}" y="${yHeader + 68}" width="17" height="9" fill="${activo ? colorAcento : "#23232c"}" />
+                <rect x="${bx}" y="${yHeader + 68}" width="17" height="2" fill="${activo ? "rgba(255,255,255,0.3)" : "#2f2f3a"}" />
               `;
             }
 
             // 5 barras de señal estilo Minecraft Multiplayer
             let svgBarrasPing = "";
             for (let s = 0; s < 5; s++) {
-              const sx = 824 + s * 8;
+              const sx = 834 + s * 8;
               const sh = 7 + s * 4;
-              const sy = yHeader + 64 - sh;
+              const sy = yHeader + 66 - sh;
               const encendida = estaOnline && s < barrasActivas;
               svgBarrasPing += `
                 <rect x="${sx}" y="${sy}" width="5" height="${sh}" fill="${encendida ? colorPing : "#282832"}" />
@@ -415,8 +415,8 @@ jobs:
             }
             if (!estaOnline) {
               svgBarrasPing += `
-                <line x1="826" y1="${yHeader + 42}" x2="860" y2="${yHeader + 62}" stroke="#ef4444" stroke-width="2.5" />
-                <line x1="860" y1="${yHeader + 42}" x2="826" y2="${yHeader + 62}" stroke="#ef4444" stroke-width="2.5" />
+                <line x1="836" y1="${yHeader + 44}" x2="870" y2="${yHeader + 64}" stroke="#ef4444" stroke-width="2.5" />
+                <line x1="870" y1="${yHeader + 44}" x2="836" y2="${yHeader + 64}" stroke="#ef4444" stroke-width="2.5" />
               `;
             }
 
@@ -436,40 +436,40 @@ jobs:
               <rect x="0" y="0" width="7" height="${altoSVG}" fill="${colorAcento}"/>
 
               <!-- Izquierda del Header: DELTA ZONE + Estado -->
-              <text x="26" y="${yHeader + 24}" fill="#ef4444" font-size="14.5" font-weight="800" letter-spacing="2">DELTA ZONE</text>
-              <rect x="26" y="${yHeader + 45}" width="18" height="18" fill="${colorAcento}" />
-              <rect x="26" y="${yHeader + 45}" width="18" height="3" fill="rgba(255,255,255,0.35)" />
-              <text x="55" y="${yHeader + 63}" fill="#ffffff" font-size="27" font-weight="800" letter-spacing="0.4">${esc(estadoTexto)}</text>
+              <text x="18" y="${yHeader + 25}" fill="#ef4444" font-size="15" font-weight="800" letter-spacing="2">DELTA ZONE</text>
+              <rect x="18" y="${yHeader + 46}" width="19" height="19" fill="${colorAcento}" />
+              <rect x="18" y="${yHeader + 46}" width="19" height="3" fill="rgba(255,255,255,0.35)" />
+              <text x="48" y="${yHeader + 65}" fill="#ffffff" font-size="28" font-weight="800" letter-spacing="0.4">${esc(estadoTexto)}</text>
 
-              <!-- Derecha del Header: 2 Tarjetas HUD -->
-              ${marcoMC(402, yHeader, 232, 84)}
-              <text x="418" y="${yHeader + 22}" fill="#8e8e98" font-size="12.5" font-weight="800">SOBREVIVIENTES</text>
-              <text x="418" y="${yHeader + 54}" fill="#ffffff" font-size="28" font-weight="800">${online} <tspan fill="#71717a" font-size="17" font-weight="600">/ ${max}</tspan></text>
+              <!-- Derecha del Header: 2 Tarjetas HUD ajustadas hasta x=890 -->
+              ${marcoMC(398, yHeader, 242, 86)}
+              <text x="414" y="${yHeader + 22}" fill="#8e8e98" font-size="13" font-weight="800">SOBREVIVIENTES</text>
+              <text x="414" y="${yHeader + 55}" fill="#ffffff" font-size="29" font-weight="800">${online} <tspan fill="#71717a" font-size="17.5" font-weight="600">/ ${max}</tspan></text>
               ${svgBloques}
 
-              ${marcoMC(646, yHeader, 232, 84)}
-              <text x="662" y="${yHeader + 22}" fill="#8e8e98" font-size="12.5" font-weight="800">SEÑAL DE RED</text>
-              <text x="662" y="${yHeader + 60}" fill="${colorPing}" font-size="27" font-weight="800">${esc(textoPing)}</text>
+              ${marcoMC(648, yHeader, 242, 86)}
+              <text x="664" y="${yHeader + 22}" fill="#8e8e98" font-size="13" font-weight="800">SEÑAL DE RED</text>
+              <text x="664" y="${yHeader + 61}" fill="${colorPing}" font-size="28" font-weight="800">${esc(textoPing)}</text>
               ${svgBarrasPing}
 
-              <!-- 3 Columnas Inferiores -->
+              <!-- 3 Columnas Inferiores ajustadas de x=14 hasta x=890 -->
               <!-- Columna 1: Conectados ahora -->
-              ${marcoMC(22, yPanels, 336, altoPanel)}
-              <text x="34" y="${yPanels + 30}" fill="#ef4444" font-size="15" font-weight="800" letter-spacing="0.5">CONECTADOS AHORA</text>
-              <text x="346" y="${yPanels + 30}" fill="#a1a1aa" font-size="14" font-weight="700" text-anchor="end">${online} ACTIVOS</text>
-              <line x1="34" y1="${yPanels + 44}" x2="346" y2="${yPanels + 44}" stroke="#24242e" stroke-width="2"/>
+              ${marcoMC(14, yPanels, 348, altoPanel)}
+              <text x="26" y="${yPanels + 32}" fill="#ef4444" font-size="15.5" font-weight="800" letter-spacing="0.5">CONECTADOS AHORA</text>
+              <text x="350" y="${yPanels + 32}" fill="#a1a1aa" font-size="14.5" font-weight="700" text-anchor="end">${online} ACTIVOS</text>
+              <line x1="26" y1="${yPanels + 46}" x2="350" y2="${yPanels + 46}" stroke="#24242e" stroke-width="2"/>
               ${svgConectados}
 
               <!-- Columna 2: Top Activos -->
-              ${marcoMC(370, yPanels, 266, altoPanel)}
-              <text x="384" y="${yPanels + 30}" fill="#ef4444" font-size="15" font-weight="800" letter-spacing="0.5">TOP ACTIVOS (SEMANA)</text>
-              <line x1="384" y1="${yPanels + 44}" x2="622" y2="${yPanels + 44}" stroke="#24242e" stroke-width="2"/>
+              ${marcoMC(370, yPanels, 274, altoPanel)}
+              <text x="384" y="${yPanels + 32}" fill="#ef4444" font-size="15.5" font-weight="800" letter-spacing="0.5">TOP ACTIVOS (SEMANA)</text>
+              <line x1="384" y1="${yPanels + 46}" x2="630" y2="${yPanels + 46}" stroke="#24242e" stroke-width="2"/>
               ${svgTop}
 
               <!-- Columna 3: Recientes -->
-              ${marcoMC(648, yPanels, 230, altoPanel)}
-              <text x="662" y="${yPanels + 30}" fill="#ef4444" font-size="15" font-weight="800" letter-spacing="0.5">RECIENTES (24H)</text>
-              <line x1="662" y1="${yPanels + 44}" x2="866" y2="${yPanels + 44}" stroke="#24242e" stroke-width="2"/>
+              ${marcoMC(652, yPanels, 238, altoPanel)}
+              <text x="666" y="${yPanels + 32}" fill="#ef4444" font-size="15.5" font-weight="800" letter-spacing="0.5">RECIENTES (24H)</text>
+              <line x1="666" y1="${yPanels + 46}" x2="878" y2="${yPanels + 46}" stroke="#24242e" stroke-width="2"/>
               ${svgRecientes}
             </svg>`;
 
@@ -499,5 +499,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add historial.json
-          git diff --staged --quiet || git commit -m "Ajustar ancho de columna Recientes en HUD [skip ci]"
+          git diff --staged --quiet || git commit -m "Ajustar HUD al ancho completo sin márgenes extra [skip ci]"
           git push
