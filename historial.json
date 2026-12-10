@@ -9,7 +9,12 @@
     "pato1234": 599415,
     "tyronmtz": 2941812
   },
-  "activos": {},
+  "activos": {
+    "EthanMiller": {
+      "inicio": 1796870296936,
+      "ultimaVez": 1796870296936
+    }
+  },
   "recientes": [
     {
       "nombre": "EthanMiller",
