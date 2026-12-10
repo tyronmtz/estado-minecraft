@@ -9,13 +9,13 @@
     "pato1234": 2518461,
     "tyronmtz": 2941812
   },
-  "activos": {
-    "pato1234": {
-      "inicio": 1796870952141,
-      "ultimaVez": 1796872871187
-    }
-  },
+  "activos": {},
   "recientes": [
+    {
+      "nombre": "pato1234",
+      "salio": 1796872944137,
+      "duracionMs": 1991996
+    },
     {
       "nombre": "EthanMiller",
       "salio": 1796870650222,
@@ -30,11 +30,6 @@
       "nombre": "Abi_Avellana",
       "salio": 1796801050180,
       "duracionMs": 6958770
-    },
-    {
-      "nombre": "pato1234",
-      "salio": 1796798953144,
-      "duracionMs": 661659
     }
   ]
 }
