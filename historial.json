@@ -1,7 +1,7 @@
 {
-  "estadoAnterior": true,
-  "desdeCuando": 1796880142467,
-  "alertaId": null,
+  "estadoAnterior": false,
+  "desdeCuando": 1796885592774,
+  "alertaId": "1580477481549561979",
   "semanaInicio": 1796623200000,
   "tiempoSemanal": {
     "EthanMiller": 7860766,
@@ -9,17 +9,12 @@
     "pato1234": 2518461,
     "tyronmtz": 2941812
   },
-  "activos": {
-    "Abi_Avellana": {
-      "inicio": 1796880491816,
-      "ultimaVez": 1796885532417
-    }
-  },
+  "activos": {},
   "recientes": [
     {
       "nombre": "Abi_Avellana",
-      "salio": 1796879118592,
-      "duracionMs": 363883
+      "salio": 1796885592774,
+      "duracionMs": 5100958
     },
     {
       "nombre": "EthanMiller",
