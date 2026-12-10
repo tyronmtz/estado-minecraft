@@ -97,7 +97,7 @@ jobs:
             try {
               const res = await fetch(url, {
                 headers: {
-                  "User-Agent": "Mozilla/5.0 (compatible; DeltaZoneHUD/8.1)",
+                  "User-Agent": "Mozilla/5.0 (compatible; DeltaZoneHUD/8.2)",
                   "Accept": "image/png,image/*;q=0.9,*/*;q=0.8"
                 }
               });
@@ -130,24 +130,13 @@ jobs:
             return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="${fill}" stroke="${stroke}" stroke-width="1.2" />`;
           }
 
-          function iconoReloj(x, y, color = "#8b95a5") {
+          function iconoReloj(x, y, color = "#ef4444") {
             return `
               <g transform="translate(${x}, ${y})">
                 <circle cx="0" cy="0" r="5" fill="none" stroke="${color}" stroke-width="1.35"/>
                 <polyline points="0,-2.5 0,0 2.1,1.2" fill="none" stroke="${color}" stroke-width="1.35" stroke-linecap="round"/>
               </g>
             `;
-          }
-
-          function anchoTextoAprox(texto, fontSize) {
-            let ancho = 0;
-            for (const ch of String(texto)) {
-              if (ch === " ") ancho += fontSize * 0.32;
-              else if (ch === "1" || ch === "i" || ch === "l") ancho += fontSize * 0.45;
-              else if (ch === "m" || ch === "w" || ch === "M" || ch === "W") ancho += fontSize * 0.85;
-              else ancho += fontSize * 0.62;
-            }
-            return ancho;
           }
 
           (async () => {
@@ -189,7 +178,7 @@ jobs:
             const [pingMs, res] = await Promise.all([
               medirPingTCP(process.env.SERVER_HOST, process.env.SERVER_PORT),
               fetch(`https://api.mcsrvstat.us/3/${serverAddress}`, {
-                headers: { "User-Agent": "DiscordStatusWebhook/8.1" }
+                headers: { "User-Agent": "DiscordStatusWebhook/8.2" }
               })
             ]);
 
@@ -415,8 +404,6 @@ jobs:
                 const st = estilosTop[idx] || estilosTop[3];
                 const avatar = obtenerAvatar(nombre, false);
                 const textoTiempo = formatearDuracion(ms);
-                const xTextoDerecha = 618;
-                const xReloj = xTextoDerecha - anchoTextoAprox(textoTiempo, 13.5) - 9;
                 const anchoBarraMax = 192;
                 const anchoBarra = Math.max(14, Math.round((ms / maxMs) * anchoBarraMax));
 
@@ -429,15 +416,14 @@ jobs:
                   <text x="353" y="${y + 33}" fill="${st.rankColor}" font-size="15" font-weight="800">#0${idx + 1}</text>
                   ${avatarTag}
                   <text x="427" y="${y + 26}" fill="#f8fafc" font-size="15" font-weight="700">${esc(nombre)}</text>
-                  ${iconoReloj(xReloj, y + 21.5, "#94a3b8")}
-                  <text x="${xTextoDerecha}" y="${y + 26}" fill="#cbd5e1" font-size="13.5" font-weight="600" text-anchor="end">${esc(textoTiempo)}</text>
+                  <text x="618" y="${y + 26}" fill="#cbd5e1" font-size="13.5" font-weight="600" text-anchor="end">${esc(textoTiempo)}</text>
                   <rect x="427" y="${y + 37}" width="${anchoBarraMax}" height="5.5" rx="2.75" fill="#0f1218"/>
                   <rect x="427" y="${y + 37}" width="${anchoBarra}" height="5.5" rx="2.75" fill="${st.barColor}"/>
                 `;
               });
             }
 
-            // --- PANEL 3 (Derecha): RECIENTES 24H con reloj dinámico (x=640, w=258) ---
+            // --- PANEL 3 (Derecha): RECIENTES 24H sin relojes en filas (x=640, w=258) ---
             let svgRecientes = "";
             if (recientesMostrar.length === 0) {
               svgRecientes = `<text x="769" y="${yPanels + 160}" fill="#7c8798" font-size="17" font-style="italic" text-anchor="middle">Sin salidas (24h).</text>`;
@@ -446,8 +432,6 @@ jobs:
                 const y = yPanels + 56 + idx * 65;
                 const avatar = obtenerAvatar(r.nombre, false);
                 const textoRelativo = formatearRelativo(r.salio, ahora);
-                const xTextoDerecha = 882;
-                const xReloj = xTextoDerecha - anchoTextoAprox(textoRelativo, 13) - 9;
 
                 const avatarTag = avatar
                   ? `<rect x="656" y="${y + 11}" width="34" height="34" rx="5" fill="#0d1016" stroke="#334155" stroke-width="1"/><image href="${avatar}" x="658" y="${y + 13}" width="30" height="30" image-rendering="pixelated" />`
@@ -456,9 +440,8 @@ jobs:
                 svgRecientes += `
                   <rect x="648" y="${y}" width="242" height="56" rx="7" fill="#171b24" stroke="#252c3b" stroke-width="1"/>
                   ${avatarTag}
-                  <text x="696" y="${y + 33}" fill="#f8fafc" font-size="14.5" font-weight="700">${esc(r.nombre)}</text>
-                  ${iconoReloj(xReloj, y + 28.5, "#8b95a5")}
-                  <text x="${xTextoDerecha}" y="${y + 33}" fill="#94a3b8" font-size="13" font-weight="600" text-anchor="end">${esc(textoRelativo)}</text>
+                  <text x="697" y="${y + 33}" fill="#f8fafc" font-size="14.5" font-weight="700">${esc(r.nombre)}</text>
+                  <text x="882" y="${y + 33}" fill="#94a3b8" font-size="13" font-weight="600" text-anchor="end">${esc(textoRelativo)}</text>
                 `;
               });
             }
@@ -515,7 +498,7 @@ jobs:
               <rect width="${anchoSVG}" height="${altoSVG}" fill="url(#bgGrad)"/>
               <rect width="${anchoSVG}" height="${altoSVG}" fill="url(#gridPattern)"/>
 
-              <!-- HEADER IZQUIERDO: Emblema DELTA ZONE + Estado (sin subtítulo para ganar altura) -->
+              <!-- HEADER IZQUIERDO: Emblema DELTA ZONE + Estado -->
               <g transform="translate(20, ${yHeader + 23})">
                 <polygon points="0,-13 12,9 -12,9" fill="none" stroke="#ef4444" stroke-width="2" stroke-linejoin="round"/>
                 <circle cx="0" cy="1" r="4" fill="none" stroke="#ef4444" stroke-width="1.5"/>
@@ -609,5 +592,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add historial.json
-          git diff --staged --quiet || git commit -m "Corregir posición dinámica de relojes y eliminar márgenes exteriores [skip ci]"
+          git diff --staged --quiet || git commit -m "Quitar relojes de filas en HUD táctico [skip ci]"
           git push
