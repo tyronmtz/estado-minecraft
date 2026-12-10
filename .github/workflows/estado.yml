@@ -97,7 +97,7 @@ jobs:
             try {
               const res = await fetch(url, {
                 headers: {
-                  "User-Agent": "Mozilla/5.0 (compatible; DeltaZoneHUD/8.3)",
+                  "User-Agent": "Mozilla/5.0 (compatible; DeltaZoneHUD/8.4)",
                   "Accept": "image/png,image/*;q=0.9,*/*;q=0.8"
                 }
               });
@@ -178,7 +178,7 @@ jobs:
             const [pingMs, res] = await Promise.all([
               medirPingTCP(process.env.SERVER_HOST, process.env.SERVER_PORT),
               fetch(`https://api.mcsrvstat.us/3/${serverAddress}`, {
-                headers: { "User-Agent": "DiscordStatusWebhook/8.3" }
+                headers: { "User-Agent": "DiscordStatusWebhook/8.4" }
               })
             ]);
 
@@ -336,7 +336,7 @@ jobs:
             const yPanels = 90;
             const altoPanel = 328;
 
-            // --- PANEL 1 (Izquierda): CONECTADOS AHORA (x=2, w=328, interior x=4..328, y=134..416) ---
+            // --- PANEL 1 (Izquierda): CONECTADOS AHORA (x=2, w=328) ---
             let svgConectados = "";
             if (slotsVisibles.length === 0) {
               const cx = 166;
@@ -386,12 +386,12 @@ jobs:
               }
             }
 
-            // --- PANEL 2 (Centro): TOP ACTIVOS SEMANA (x=336, w=298, tarjetas de borde a borde x=338..632) ---
+            // --- PANEL 2 (Centro): TOP ACTIVOS SEMANA con plata metálico real en #02 ---
             const estilosTop = [
-              { bg: "#262118", border: "#6e5523", rankColor: "#fbbf24", barColor: "#eab308" },
-              { bg: "#1b2029", border: "#475569", rankColor: "#cbd5e1", barColor: "#94a3b8" },
-              { bg: "#241b17", border: "#6b4228", rankColor: "#ea580c", barColor: "#d97706" },
-              { bg: "#171b24", border: "#252c3b", rankColor: "#94a3b8", barColor: "#64748b" }
+              { bg: "#262118", border: "#6e5523", rankColor: "#fbbf24", barColor: "#eab308" }, // #01 Oro
+              { bg: "#2a303b", border: "#94a3b8", rankColor: "#f1f5f9", barColor: "#e2e8f0" }, // #02 Plata metálico
+              { bg: "#241b17", border: "#6b4228", rankColor: "#ea580c", barColor: "#d97706" }, // #03 Bronce
+              { bg: "#171b24", border: "#252c3b", rankColor: "#7c8798", barColor: "#64748b" }  // #04 Base
             ];
 
             let svgTop = "";
@@ -408,22 +408,22 @@ jobs:
                 const anchoBarra = Math.max(14, Math.round((ms / maxMs) * anchoBarraMax));
 
                 const avatarTag = avatar
-                  ? `<rect x="383" y="${y + 12}" width="42" height="42" rx="5" fill="#0d1016" stroke="#334155" stroke-width="1"/><image href="${avatar}" x="384" y="${y + 13}" width="40" height="40" image-rendering="pixelated" />`
+                  ? `<rect x="383" y="${y + 12}" width="42" height="42" rx="5" fill="#0d1016" stroke="${idx === 1 ? "#94a3b8" : "#334155"}" stroke-width="1"/><image href="${avatar}" x="384" y="${y + 13}" width="40" height="40" image-rendering="pixelated" />`
                   : `<rect x="384" y="${y + 13}" width="40" height="40" rx="5" fill="#232936" />`;
 
                 svgTop += `
-                  <rect x="338" y="${y}" width="294" height="66" rx="6" fill="${st.bg}" stroke="${st.border}" stroke-width="1.1"/>
+                  <rect x="338" y="${y}" width="294" height="66" rx="6" fill="${st.bg}" stroke="${st.border}" stroke-width="${idx === 1 ? "1.3" : "1.1"}"/>
                   <text x="346" y="${y + 39}" fill="${st.rankColor}" font-size="16.5" font-weight="800">#0${idx + 1}</text>
                   ${avatarTag}
                   <text x="431" y="${y + 30}" fill="#f8fafc" font-size="16.5" font-weight="700">${esc(nombre)}</text>
-                  <text x="625" y="${y + 30}" fill="#cbd5e1" font-size="14.5" font-weight="600" text-anchor="end">${esc(textoTiempo)}</text>
+                  <text x="625" y="${y + 30}" fill="${idx === 1 ? "#e2e8f0" : "#cbd5e1"}" font-size="14.5" font-weight="600" text-anchor="end">${esc(textoTiempo)}</text>
                   <rect x="431" y="${y + 44}" width="${anchoBarraMax}" height="7" rx="3.5" fill="#0f1218"/>
                   <rect x="431" y="${y + 44}" width="${anchoBarra}" height="7" rx="3.5" fill="${st.barColor}"/>
                 `;
               });
             }
 
-            // --- PANEL 3 (Derecha): RECIENTES 24H (x=640, w=258, tarjetas de borde a borde x=642..896) ---
+            // --- PANEL 3 (Derecha): RECIENTES 24H ---
             let svgRecientes = "";
             if (recientesMostrar.length === 0) {
               svgRecientes = `<text x="769" y="${yPanels + 165}" fill="#7c8798" font-size="17.5" font-style="italic" text-anchor="middle">Sin salidas (24h).</text>`;
@@ -592,5 +592,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add historial.json
-          git diff --staged --quiet || git commit -m "Maximizar tarjetas internas y fuentes aprovechando todo el espacio [skip ci]"
+          git diff --staged --quiet || git commit -m "Mejorar tono plateado metálico del segundo lugar en HUD [skip ci]"
           git push
