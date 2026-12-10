@@ -4,7 +4,7 @@
   "alertaId": null,
   "semanaInicio": 1796623200000,
   "tiempoSemanal": {
-    "EthanMiller": 5880395,
+    "EthanMiller": 5943398,
     "Abi_Avellana": 6898185,
     "pato1234": 599415,
     "tyronmtz": 2941812
@@ -12,7 +12,7 @@
   "activos": {
     "EthanMiller": {
       "inicio": 1796869272285,
-      "ultimaVez": 1796869452223
+      "ultimaVez": 1796869515226
     }
   },
   "recientes": [
