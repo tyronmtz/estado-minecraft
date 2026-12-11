@@ -5,37 +5,37 @@
   "alertaTipo": null,
   "semanaInicio": 1796623200000,
   "tiempoSemanal": {
-    "EthanMiller": 14465848,
-    "Abi_Avellana": 36664852,
-    "pato1234": 11821667,
+    "EthanMiller": 14536250,
+    "Abi_Avellana": 36735254,
+    "pato1234": 11892069,
     "tyronmtz": 2941812,
-    "Ceramochis": 6664849,
+    "Ceramochis": 6735251,
     "V4SITO": 4674379,
     "defust": 502556,
     "Josias1224": 1272947,
-    "DoubleDdan": 5933108,
+    "DoubleDdan": 6003510,
     "FarenAmuch": 1924208
   },
   "activos": {
     "Abi_Avellana": {
       "inicio": 1796965991532,
-      "ultimaVez": 1796978173973
+      "ultimaVez": 1796978244375
     },
     "pato1234": {
       "inicio": 1796968870767,
-      "ultimaVez": 1796978173973
+      "ultimaVez": 1796978244375
     },
     "EthanMiller": {
       "inicio": 1796974692406,
-      "ultimaVez": 1796978173973
+      "ultimaVez": 1796978244375
     },
     "DoubleDdan": {
       "inicio": 1796975770093,
-      "ultimaVez": 1796978173973
+      "ultimaVez": 1796978244375
     },
     "Ceramochis": {
       "inicio": 1796976736996,
-      "ultimaVez": 1796978173973
+      "ultimaVez": 1796978244375
     }
   },
   "recientes": [
