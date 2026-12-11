@@ -16,13 +16,13 @@
     "DoubleDdan": 8091828,
     "FarenAmuch": 1924208
   },
-  "activos": {
-    "pato1234": {
-      "inicio": 1797008291078,
-      "ultimaVez": 1797009499518
-    }
-  },
+  "activos": {},
   "recientes": [
+    {
+      "nombre": "pato1234",
+      "salio": 1797009553351,
+      "duracionMs": 1262273
+    },
     {
       "nombre": "Ceramochis",
       "salio": 1796980393334,
