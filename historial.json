@@ -9,28 +9,29 @@
     "Abi_Avellana": 37862699,
     "pato1234": 13677694,
     "tyronmtz": 2941812,
-    "Ceramochis": 8520876,
+    "Ceramochis": 8582672,
     "V4SITO": 4674379,
     "defust": 502556,
     "Josias1224": 1272947,
-    "DoubleDdan": 7789135,
+    "DoubleDdan": 7850931,
     "FarenAmuch": 1924208
   },
   "activos": {
-    "pato1234": {
-      "inicio": 1796968870767,
-      "ultimaVez": 1796980030000
-    },
     "DoubleDdan": {
       "inicio": 1796975770093,
-      "ultimaVez": 1796980030000
+      "ultimaVez": 1796980091796
     },
     "Ceramochis": {
       "inicio": 1796976736996,
-      "ultimaVez": 1796980030000
+      "ultimaVez": 1796980091796
     }
   },
   "recientes": [
+    {
+      "nombre": "pato1234",
+      "salio": 1796980091796,
+      "duracionMs": 11221029
+    },
     {
       "nombre": "Abi_Avellana",
       "salio": 1796979441707,
@@ -50,11 +51,6 @@
       "nombre": "V4SITO",
       "salio": 1796971332299,
       "duracionMs": 4736316
-    },
-    {
-      "nombre": "defust",
-      "salio": 1796968870767,
-      "duracionMs": 300612
     }
   ]
 }
