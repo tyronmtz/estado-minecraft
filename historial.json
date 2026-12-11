@@ -7,7 +7,7 @@
   "tiempoSemanal": {
     "EthanMiller": 15372391,
     "Abi_Avellana": 37862699,
-    "pato1234": 15138408,
+    "pato1234": 15189400,
     "tyronmtz": 2941812,
     "Ceramochis": 8823569,
     "V4SITO": 4674379,
@@ -19,7 +19,11 @@
   "activos": {
     "pato1234": {
       "inicio": 1797010932503,
-      "ultimaVez": 1797011184777
+      "ultimaVez": 1797011235769
+    },
+    "EthanMiller": {
+      "inicio": 1797011235769,
+      "ultimaVez": 1797011235769
     }
   },
   "recientes": [
@@ -37,11 +41,6 @@
       "nombre": "Abi_Avellana",
       "salio": 1796979441707,
       "duracionMs": 13450175
-    },
-    {
-      "nombre": "EthanMiller",
-      "salio": 1796979131377,
-      "duracionMs": 4438971
     }
   ]
 }
