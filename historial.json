@@ -5,24 +5,24 @@
   "alertaTipo": null,
   "semanaInicio": 1796623200000,
   "tiempoSemanal": {
-    "EthanMiller": 8218503,
-    "Abi_Avellana": 24840148,
+    "EthanMiller": 8284829,
+    "Abi_Avellana": 24906474,
     "pato1234": 2518461,
     "tyronmtz": 2941812,
-    "Ceramochis": 55328
+    "Ceramochis": 121654
   },
   "activos": {
     "Abi_Avellana": {
       "inicio": 1796965991532,
-      "ultimaVez": 1796966349269
+      "ultimaVez": 1796966415595
     },
     "EthanMiller": {
       "inicio": 1796965991532,
-      "ultimaVez": 1796966349269
+      "ultimaVez": 1796966415595
     },
     "Ceramochis": {
       "inicio": 1796966293941,
-      "ultimaVez": 1796966349269
+      "ultimaVez": 1796966415595
     }
   },
   "recientes": [
