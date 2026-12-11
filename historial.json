@@ -16,7 +16,12 @@
     "DoubleDdan": 8091828,
     "FarenAmuch": 1924208
   },
-  "activos": {},
+  "activos": {
+    "pato1234": {
+      "inicio": 1797008291078,
+      "ultimaVez": 1797008291078
+    }
+  },
   "recientes": [
     {
       "nombre": "Ceramochis",
@@ -27,11 +32,6 @@
       "nombre": "DoubleDdan",
       "salio": 1796980393334,
       "duracionMs": 4623241
-    },
-    {
-      "nombre": "pato1234",
-      "salio": 1796980091796,
-      "duracionMs": 11221029
     },
     {
       "nombre": "Abi_Avellana",
