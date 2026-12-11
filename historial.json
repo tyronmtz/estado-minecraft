@@ -6,11 +6,11 @@
   "semanaInicio": 1796623200000,
   "tiempoSemanal": {
     "EthanMiller": 10984281,
-    "Abi_Avellana": 29281567,
-    "pato1234": 4438382,
+    "Abi_Avellana": 29341931,
+    "pato1234": 4498746,
     "tyronmtz": 2941812,
-    "Ceramochis": 3787051,
-    "V4SITO": 4194705,
+    "Ceramochis": 3847415,
+    "V4SITO": 4255069,
     "defust": 502556,
     "Josias1224": 1272947,
     "DoubleDdan": 893948
@@ -18,19 +18,19 @@
   "activos": {
     "Abi_Avellana": {
       "inicio": 1796965991532,
-      "ultimaVez": 1796970790688
+      "ultimaVez": 1796970851052
     },
     "V4SITO": {
       "inicio": 1796966595983,
-      "ultimaVez": 1796970790688
+      "ultimaVez": 1796970851052
     },
     "pato1234": {
       "inicio": 1796968870767,
-      "ultimaVez": 1796970790688
+      "ultimaVez": 1796970851052
     },
     "Ceramochis": {
       "inicio": 1796969174323,
-      "ultimaVez": 1796970790688
+      "ultimaVez": 1796970851052
     }
   },
   "recientes": [
