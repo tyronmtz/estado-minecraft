@@ -97,7 +97,7 @@ jobs:
             try {
               const res = await fetch(url, {
                 headers: {
-                  "User-Agent": "Mozilla/5.0 (compatible; DeltaZoneHUD/8.6)",
+                  "User-Agent": "Mozilla/5.0 (compatible; DeltaZoneHUD/8.8)",
                   "Accept": "image/png,image/*;q=0.9,*/*;q=0.8"
                 }
               });
@@ -180,14 +180,13 @@ jobs:
             const [pingMs, res] = await Promise.all([
               medirPingTCP(process.env.SERVER_HOST, process.env.SERVER_PORT),
               fetch(`https://api.mcsrvstat.us/3/${serverAddress}`, {
-                headers: { "User-Agent": "DiscordStatusWebhook/8.6" }
+                headers: { "User-Agent": "DiscordStatusWebhook/8.8" }
               })
             ]);
 
             const data = await res.json();
             const estaOnline = Boolean(data.online);
 
-            // Gestión de alertas persistentes para apagado y temporales para encendido
             if (estaOnline) {
               if (historial.alertaId) {
                 try {
@@ -274,7 +273,6 @@ jobs:
               : [];
             const setActuales = new Set(visiblesActuales);
 
-            // Detectar jugadores que acaban de desconectarse y pasarlos a recientes
             for (const [nombre, info] of Object.entries(historial.activos)) {
               const inicio = typeof info === "number" ? info : info.inicio;
               if (!setActuales.has(nombre)) {
@@ -288,10 +286,8 @@ jobs:
               }
             }
 
-            // Eliminar de recientes a cualquiera que esté conectado actualmente
             historial.recientes = historial.recientes.filter(r => !setActuales.has(r.nombre));
 
-            // Actualizar tiempos de sesión y acumulado semanal de conectados actuales
             for (const nombre of visiblesActuales) {
               if (!historial.activos[nombre]) {
                 historial.activos[nombre] = { inicio: ahora, ultimaVez: ahora };
@@ -356,9 +352,7 @@ jobs:
               }
             }
 
-            const hayExcedente = listaJugadores.length > 6;
-            const slotsVisibles = hayExcedente ? listaJugadores.slice(0, 5) : listaJugadores.slice(0, 6);
-            const excedenteCount = hayExcedente ? listaJugadores.length - 5 : 0;
+            const slotsVisibles = listaJugadores;
 
             const topRanking = Object.entries(historial.tiempoSemanal)
               .filter(([, ms]) => ms >= 60000)
@@ -384,16 +378,17 @@ jobs:
               return anonimo ? (mapaAvatares["MHF_Steve"] || null) : (mapaAvatares[nombre] || null);
             }
 
-            // Geometría SIN MÁRGENES EXTERIORES NI RELLENOS INTERNOS SOBRANTES (900 x 420 px)
             const anchoSVG = 900;
             const altoSVG = 420;
             const yHeader = 2;
             const yPanels = 90;
             const altoPanel = 328;
 
-            // --- PANEL 1 (Izquierda): CONECTADOS AHORA (x=2, w=328) ---
+            // --- PANEL 1 (Izquierda): CONECTADOS AHORA 100% auto-ajustable desde 1 hasta 20 ---
             let svgConectados = "";
-            if (slotsVisibles.length === 0) {
+            const totalConectados = slotsVisibles.length;
+
+            if (totalConectados === 0) {
               const cx = 166;
               const cy = yPanels + 148;
               const msgPrincipal = estaOnline ? "Nadie conectado ahora." : "Servidor apagado.";
@@ -413,35 +408,79 @@ jobs:
                 <text x="${cx}" y="${cy + 98}" fill="#7c8798" font-size="14" text-anchor="middle">${esc(msgSecundario)}</text>
               `;
             } else {
+              // 1-2: 1 col | 3-10: 2 cols | 11-15: 3 cols | 16+: 4 cols
+              let cols = 2;
+              if (totalConectados <= 2) cols = 1;
+              else if (totalConectados > 15) cols = 4;
+              else if (totalConectados > 10) cols = 3;
+
+              const filas = Math.ceil(totalConectados / cols);
+              const gap = cols >= 3 ? 3 : 4;
+              const areaX = 4;
+              const areaY = yPanels + 46;
+              const areaW = 324;
+              const areaH = 276;
+
+              const cardW = (areaW - gap * (cols - 1)) / cols;
+              const cardH = (areaH - gap * (filas - 1)) / filas;
+
+              let avatarSize = 40;
+              let fontName = 14;
+              let fontTime = 13.5;
+
+              if (totalConectados === 1) {
+                avatarSize = 84;
+                fontName = 22;
+                fontTime = 17.5;
+              } else if (totalConectados === 2) {
+                avatarSize = 62;
+                fontName = 19.5;
+                fontTime = 16;
+              } else if (filas === 2) {
+                avatarSize = 48;
+                fontName = 15;
+                fontTime = 14;
+              } else if (cols === 2 && filas > 3) {
+                avatarSize = Math.min(34, Math.floor(cardH - 14));
+                fontName = 13;
+                fontTime = 12;
+              } else if (cols === 3) {
+                avatarSize = Math.min(26, Math.floor(cardH - 16));
+                fontName = 10.5;
+                fontTime = 9.8;
+              } else if (cols >= 4) {
+                avatarSize = Math.min(20, Math.floor(cardH - 16));
+                fontName = 9;
+                fontTime = 8.5;
+              }
+
               slotsVisibles.forEach((j, idx) => {
-                const col = idx % 2;
-                const row = Math.floor(idx / 2);
-                const x = 4 + col * 163;
-                const y = yPanels + 46 + row * 93;
+                const col = idx % cols;
+                const row = Math.floor(idx / cols);
+                const x = areaX + col * (cardW + gap);
+                const y = areaY + row * (cardH + gap);
+
+                const padLeft = cols === 1 ? 16 : (cols >= 3 ? 4 : 6);
+                const avatarY = y + (cardH - avatarSize) / 2;
+                const textX = x + padLeft + avatarSize + (cols === 1 ? 14 : (cols >= 3 ? 4 : 6));
+                const yName = y + cardH * 0.45;
+                const yTime = y + cardH * 0.67;
+
                 const avatar = obtenerAvatar(j.nombre, j.anonimo);
                 const avatarTag = avatar
-                  ? `<rect x="${x + 6}" y="${y + 23}" width="42" height="42" rx="5" fill="#0b0d12" /><image href="${avatar}" x="${x + 7}" y="${y + 24}" width="40" height="40" image-rendering="pixelated" />`
-                  : `<rect x="${x + 7}" y="${y + 24}" width="40" height="40" rx="5" fill="#232936" />`;
+                  ? `<rect x="${(x + padLeft - 1).toFixed(1)}" y="${(avatarY - 1).toFixed(1)}" width="${avatarSize + 2}" height="${avatarSize + 2}" rx="5" fill="#0b0d12" /><image href="${avatar}" x="${(x + padLeft).toFixed(1)}" y="${avatarY.toFixed(1)}" width="${avatarSize}" height="${avatarSize}" image-rendering="pixelated" />`
+                  : `<rect x="${(x + padLeft).toFixed(1)}" y="${avatarY.toFixed(1)}" width="${avatarSize}" height="${avatarSize}" rx="5" fill="#232936" />`;
 
                 svgConectados += `
-                  <rect x="${x}" y="${y}" width="161" height="89" rx="6" fill="#181c26" stroke="#262e3d" stroke-width="1"/>
+                  <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${cardW.toFixed(1)}" height="${cardH.toFixed(1)}" rx="6" fill="#181c26" stroke="#262e3d" stroke-width="1"/>
                   ${avatarTag}
-                  <text x="${x + 52}" y="${y + 39}" fill="#f8fafc" font-size="14" font-weight="700">${esc(j.nombre)}</text>
-                  <text x="${x + 52}" y="${y + 62}" fill="#94a3b8" font-size="13.5" font-weight="600">${esc(j.tiempo)}</text>
+                  <text x="${textX.toFixed(1)}" y="${yName.toFixed(1)}" fill="#f8fafc" font-size="${fontName}" font-weight="700">${esc(j.nombre)}</text>
+                  <text x="${textX.toFixed(1)}" y="${yTime.toFixed(1)}" fill="#94a3b8" font-size="${fontTime}" font-weight="600">${esc(j.tiempo)}</text>
                 `;
               });
-
-              if (hayExcedente) {
-                const x = 4 + 163;
-                const y = yPanels + 46 + 2 * 93;
-                svgConectados += `
-                  <rect x="${x}" y="${y}" width="161" height="89" rx="6" fill="#181c26" stroke="#3b4458" stroke-dasharray="4 3" />
-                  <text x="${x + 80.5}" y="${y + 50}" fill="#fca5a5" font-size="15.5" font-weight="700" text-anchor="middle">+ ${excedenteCount} más</text>
-                `;
-              }
             }
 
-            // --- PANEL 2 (Centro): TOP ACTIVOS SEMANA con plata metálico real en #02 ---
+            // --- PANEL 2 (Centro): TOP ACTIVOS SEMANA ---
             const estilosTop = [
               { bg: "#262118", border: "#6e5523", rankColor: "#fbbf24", barColor: "#eab308" },
               { bg: "#2a303b", border: "#94a3b8", rankColor: "#f1f5f9", barColor: "#e2e8f0" },
@@ -647,5 +686,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add historial.json
-          git diff --staged --quiet || git commit -m "Excluir jugadores conectados actualmente de Recientes (24H) [skip ci]"
+          git diff --staged --quiet || git commit -m "Escalar tarjetas de conectados desde 1 hasta 20 sin espacios vacíos [skip ci]"
           git push
