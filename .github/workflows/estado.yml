@@ -97,7 +97,7 @@ jobs:
             try {
               const res = await fetch(url, {
                 headers: {
-                  "User-Agent": "Mozilla/5.0 (compatible; DeltaZoneHUD/8.4)",
+                  "User-Agent": "Mozilla/5.0 (compatible; DeltaZoneHUD/8.5)",
                   "Accept": "image/png,image/*;q=0.9,*/*;q=0.8"
                 }
               });
@@ -148,6 +148,7 @@ jobs:
               estadoAnterior: null,
               desdeCuando: ahora,
               alertaId: null,
+              alertaTipo: null,
               semanaInicio: obtenerInicioSemana(ahora),
               tiempoSemanal: {},
               activos: {},
@@ -161,6 +162,7 @@ jobs:
                   estadoAnterior: cargado.estadoAnterior ?? null,
                   desdeCuando: cargado.desdeCuando ?? ahora,
                   alertaId: cargado.alertaId ?? null,
+                  alertaTipo: cargado.alertaTipo ?? null,
                   semanaInicio: cargado.semanaInicio ?? obtenerInicioSemana(ahora),
                   tiempoSemanal: cargado.tiempoSemanal ?? {},
                   activos: cargado.activos ?? {},
@@ -178,42 +180,95 @@ jobs:
             const [pingMs, res] = await Promise.all([
               medirPingTCP(process.env.SERVER_HOST, process.env.SERVER_PORT),
               fetch(`https://api.mcsrvstat.us/3/${serverAddress}`, {
-                headers: { "User-Agent": "DiscordStatusWebhook/8.4" }
+                headers: { "User-Agent": "DiscordStatusWebhook/8.5" }
               })
             ]);
 
             const data = await res.json();
             const estaOnline = Boolean(data.online);
 
-            if (historial.alertaId) {
-              try {
-                await fetch(`${process.env.WEBHOOK_URL}/messages/${historial.alertaId}`, {
-                  method: "DELETE"
-                });
-              } catch (e) {}
-              historial.alertaId = null;
+            // Gestión de alertas persistentes para apagado y temporales para encendido
+            if (estaOnline) {
+              // Si había alerta previa (de apagado o la alerta temporal de encendido del ciclo anterior), se borra
+              if (historial.alertaId) {
+                try {
+                  await fetch(`${process.env.WEBHOOK_URL}/messages/${historial.alertaId}`, {
+                    method: "DELETE"
+                  });
+                } catch (e) {}
+                historial.alertaId = null;
+                historial.alertaTipo = null;
+              }
+
+              // Si acaba de pasar de apagado a encendido, publica alerta temporal (se borrará en el próximo ciclo)
+              if (historial.estadoAnterior === false) {
+                historial.desdeCuando = ahora;
+                try {
+                  const resAlerta = await fetch(`${process.env.WEBHOOK_URL}?wait=true`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                      content: "🟢 **Transmisión restablecida:** El servidor **DELTA ZONE** vuelve a estar en línea."
+                    })
+                  });
+                  if (resAlerta.ok) {
+                    const dataAlerta = await resAlerta.json();
+                    historial.alertaId = dataAlerta.id;
+                    historial.alertaTipo = "online";
+                  }
+                } catch (e) {}
+              } else if (historial.estadoAnterior === null) {
+                historial.desdeCuando = ahora;
+              }
+            } else {
+              // El servidor está apagado
+              if (historial.estadoAnterior === true || historial.estadoAnterior === null) {
+                historial.desdeCuando = ahora;
+              }
+
+              const tiempoApagado = formatearDuracion(ahora - historial.desdeCuando);
+              const textoApagado = `🔴 **Señal perdida:** El servidor **DELTA ZONE** se ha desconectado o entró en mantenimiento (lleva **${tiempoApagado}** apagado).`;
+
+              // Si había una alerta temporal de encendido previa, se borra antes de publicar la de apagado
+              if (historial.alertaId && historial.alertaTipo === "online") {
+                try {
+                  await fetch(`${process.env.WEBHOOK_URL}/messages/${historial.alertaId}`, {
+                    method: "DELETE"
+                  });
+                } catch (e) {}
+                historial.alertaId = null;
+                historial.alertaTipo = null;
+              }
+
+              // Si ya existe alerta de apagado, se edita en vivo; si no existe, se crea
+              let alertaActualizada = false;
+              if (historial.alertaId && historial.alertaTipo === "offline") {
+                try {
+                  const resEdit = await fetch(`${process.env.WEBHOOK_URL}/messages/${historial.alertaId}`, {
+                    method: "PATCH",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ content: textoApagado })
+                  });
+                  if (resEdit.ok) alertaActualizada = true;
+                } catch (e) {}
+              }
+
+              if (!alertaActualizada) {
+                try {
+                  const resAlerta = await fetch(`${process.env.WEBHOOK_URL}?wait=true`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ content: textoApagado })
+                  });
+                  if (resAlerta.ok) {
+                    const dataAlerta = await resAlerta.json();
+                    historial.alertaId = dataAlerta.id;
+                    historial.alertaTipo = "offline";
+                  }
+                } catch (e) {}
+              }
             }
 
-            if (historial.estadoAnterior !== null && historial.estadoAnterior !== estaOnline) {
-              historial.desdeCuando = ahora;
-              const textoAlerta = estaOnline
-                ? "🟢 **Transmisión restablecida:** El servidor **DELTA ZONE** vuelve a estar en línea."
-                : "🔴 **Señal perdida:** El servidor **DELTA ZONE** se ha desconectado o entró en mantenimiento.";
-
-              try {
-                const resAlerta = await fetch(`${process.env.WEBHOOK_URL}?wait=true`, {
-                  method: "POST",
-                  headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({ content: textoAlerta })
-                });
-                if (resAlerta.ok) {
-                  const dataAlerta = await resAlerta.json();
-                  historial.alertaId = dataAlerta.id;
-                }
-              } catch (e) {}
-            } else if (historial.estadoAnterior === null) {
-              historial.desdeCuando = ahora;
-            }
             historial.estadoAnterior = estaOnline;
 
             const online = estaOnline ? (data.players?.online ?? 0) : 0;
@@ -388,10 +443,10 @@ jobs:
 
             // --- PANEL 2 (Centro): TOP ACTIVOS SEMANA con plata metálico real en #02 ---
             const estilosTop = [
-              { bg: "#262118", border: "#6e5523", rankColor: "#fbbf24", barColor: "#eab308" }, // #01 Oro
-              { bg: "#2a303b", border: "#94a3b8", rankColor: "#f1f5f9", barColor: "#e2e8f0" }, // #02 Plata metálico
-              { bg: "#241b17", border: "#6b4228", rankColor: "#ea580c", barColor: "#d97706" }, // #03 Bronce
-              { bg: "#171b24", border: "#252c3b", rankColor: "#7c8798", barColor: "#64748b" }  // #04 Base
+              { bg: "#262118", border: "#6e5523", rankColor: "#fbbf24", barColor: "#eab308" },
+              { bg: "#2a303b", border: "#94a3b8", rankColor: "#f1f5f9", barColor: "#e2e8f0" },
+              { bg: "#241b17", border: "#6b4228", rankColor: "#ea580c", barColor: "#d97706" },
+              { bg: "#171b24", border: "#252c3b", rankColor: "#7c8798", barColor: "#64748b" }
             ];
 
             let svgTop = "";
@@ -592,5 +647,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add historial.json
-          git diff --staged --quiet || git commit -m "Mejorar tono plateado metálico del segundo lugar en HUD [skip ci]"
+          git diff --staged --quiet || git commit -m "Alerta persistente con contador mientras esté apagado y temporal al encender [skip ci]"
           git push
