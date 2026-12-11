@@ -16,17 +16,18 @@
     "DoubleDdan": 8091828,
     "FarenAmuch": 1924208
   },
-  "activos": {
-    "DoubleDdan": {
-      "inicio": 1796975770093,
-      "ultimaVez": 1796980332693
-    },
-    "Ceramochis": {
-      "inicio": 1796976736996,
-      "ultimaVez": 1796980332693
-    }
-  },
+  "activos": {},
   "recientes": [
+    {
+      "nombre": "Ceramochis",
+      "salio": 1796980393334,
+      "duracionMs": 3656338
+    },
+    {
+      "nombre": "DoubleDdan",
+      "salio": 1796980393334,
+      "duracionMs": 4623241
+    },
     {
       "nombre": "pato1234",
       "salio": 1796980091796,
@@ -41,16 +42,6 @@
       "nombre": "EthanMiller",
       "salio": 1796979131377,
       "duracionMs": 4438971
-    },
-    {
-      "nombre": "FarenAmuch",
-      "salio": 1796977753801,
-      "duracionMs": 1983708
-    },
-    {
-      "nombre": "V4SITO",
-      "salio": 1796971332299,
-      "duracionMs": 4736316
     }
   ]
 }
