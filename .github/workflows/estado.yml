@@ -97,7 +97,7 @@ jobs:
             try {
               const res = await fetch(url, {
                 headers: {
-                  "User-Agent": "Mozilla/5.0 (compatible; DeltaZoneHUD/8.5)",
+                  "User-Agent": "Mozilla/5.0 (compatible; DeltaZoneHUD/8.6)",
                   "Accept": "image/png,image/*;q=0.9,*/*;q=0.8"
                 }
               });
@@ -180,7 +180,7 @@ jobs:
             const [pingMs, res] = await Promise.all([
               medirPingTCP(process.env.SERVER_HOST, process.env.SERVER_PORT),
               fetch(`https://api.mcsrvstat.us/3/${serverAddress}`, {
-                headers: { "User-Agent": "DiscordStatusWebhook/8.5" }
+                headers: { "User-Agent": "DiscordStatusWebhook/8.6" }
               })
             ]);
 
@@ -189,7 +189,6 @@ jobs:
 
             // Gestión de alertas persistentes para apagado y temporales para encendido
             if (estaOnline) {
-              // Si había alerta previa (de apagado o la alerta temporal de encendido del ciclo anterior), se borra
               if (historial.alertaId) {
                 try {
                   await fetch(`${process.env.WEBHOOK_URL}/messages/${historial.alertaId}`, {
@@ -200,7 +199,6 @@ jobs:
                 historial.alertaTipo = null;
               }
 
-              // Si acaba de pasar de apagado a encendido, publica alerta temporal (se borrará en el próximo ciclo)
               if (historial.estadoAnterior === false) {
                 historial.desdeCuando = ahora;
                 try {
@@ -221,7 +219,6 @@ jobs:
                 historial.desdeCuando = ahora;
               }
             } else {
-              // El servidor está apagado
               if (historial.estadoAnterior === true || historial.estadoAnterior === null) {
                 historial.desdeCuando = ahora;
               }
@@ -229,7 +226,6 @@ jobs:
               const tiempoApagado = formatearDuracion(ahora - historial.desdeCuando);
               const textoApagado = `🔴 **Señal perdida:** El servidor **DELTA ZONE** se ha desconectado o entró en mantenimiento (lleva **${tiempoApagado}** apagado).`;
 
-              // Si había una alerta temporal de encendido previa, se borra antes de publicar la de apagado
               if (historial.alertaId && historial.alertaTipo === "online") {
                 try {
                   await fetch(`${process.env.WEBHOOK_URL}/messages/${historial.alertaId}`, {
@@ -240,7 +236,6 @@ jobs:
                 historial.alertaTipo = null;
               }
 
-              // Si ya existe alerta de apagado, se edita en vivo; si no existe, se crea
               let alertaActualizada = false;
               if (historial.alertaId && historial.alertaTipo === "offline") {
                 try {
@@ -279,6 +274,7 @@ jobs:
               : [];
             const setActuales = new Set(visiblesActuales);
 
+            // Detectar jugadores que acaban de desconectarse y pasarlos a recientes
             for (const [nombre, info] of Object.entries(historial.activos)) {
               const inicio = typeof info === "number" ? info : info.inicio;
               if (!setActuales.has(nombre)) {
@@ -292,6 +288,10 @@ jobs:
               }
             }
 
+            // Eliminar de recientes a cualquiera que esté conectado actualmente
+            historial.recientes = historial.recientes.filter(r => !setActuales.has(r.nombre));
+
+            // Actualizar tiempos de sesión y acumulado semanal de conectados actuales
             for (const nombre of visiblesActuales) {
               if (!historial.activos[nombre]) {
                 historial.activos[nombre] = { inicio: ahora, ultimaVez: ahora };
@@ -420,14 +420,14 @@ jobs:
                 const y = yPanels + 46 + row * 93;
                 const avatar = obtenerAvatar(j.nombre, j.anonimo);
                 const avatarTag = avatar
-                  ? `<rect x="${x + 7}" y="${y + 23}" width="42" height="42" rx="5" fill="#0b0d12" /><image href="${avatar}" x="${x + 8}" y="${y + 24}" width="40" height="40" image-rendering="pixelated" />`
-                  : `<rect x="${x + 8}" y="${y + 24}" width="40" height="40" rx="5" fill="#232936" />`;
+                  ? `<rect x="${x + 6}" y="${y + 23}" width="42" height="42" rx="5" fill="#0b0d12" /><image href="${avatar}" x="${x + 7}" y="${y + 24}" width="40" height="40" image-rendering="pixelated" />`
+                  : `<rect x="${x + 7}" y="${y + 24}" width="40" height="40" rx="5" fill="#232936" />`;
 
                 svgConectados += `
                   <rect x="${x}" y="${y}" width="161" height="89" rx="6" fill="#181c26" stroke="#262e3d" stroke-width="1"/>
                   ${avatarTag}
-                  <text x="${x + 54}" y="${y + 39}" fill="#f8fafc" font-size="15" font-weight="700">${esc(j.nombre)}</text>
-                  <text x="${x + 54}" y="${y + 62}" fill="#94a3b8" font-size="13.5" font-weight="600">${esc(j.tiempo)}</text>
+                  <text x="${x + 52}" y="${y + 39}" fill="#f8fafc" font-size="14" font-weight="700">${esc(j.nombre)}</text>
+                  <text x="${x + 52}" y="${y + 62}" fill="#94a3b8" font-size="13.5" font-weight="600">${esc(j.tiempo)}</text>
                 `;
               });
 
@@ -647,5 +647,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add historial.json
-          git diff --staged --quiet || git commit -m "Alerta persistente con contador mientras esté apagado y temporal al encender [skip ci]"
+          git diff --staged --quiet || git commit -m "Excluir jugadores conectados actualmente de Recientes (24H) [skip ci]"
           git push
