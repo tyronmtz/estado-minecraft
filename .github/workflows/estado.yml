@@ -97,7 +97,7 @@ jobs:
             try {
               const res = await fetch(url, {
                 headers: {
-                  "User-Agent": "Mozilla/5.0 (compatible; DeltaZoneHUD/8.8)",
+                  "User-Agent": "Mozilla/5.0 (compatible; DeltaZoneHUD/9.0)",
                   "Accept": "image/png,image/*;q=0.9,*/*;q=0.8"
                 }
               });
@@ -118,6 +118,20 @@ jobs:
               `https://minotar.net/helm/${jugador}/64.png`,
               `https://mc-heads.net/avatar/${jugador}/64`,
               "https://minotar.net/helm/MHF_Steve/64.png"
+            ];
+            for (const url of fuentes) {
+              const img = await descargarImagenBase64(url);
+              if (img) return img;
+            }
+            return null;
+          }
+
+          async function descargarCuerpoBase64(nombre, anonimo) {
+            const jugador = anonimo ? "MHF_Steve" : encodeURIComponent(nombre);
+            const fuentes = [
+              `https://mc-heads.net/body/${jugador}/220`,
+              `https://minotar.net/armor/body/${jugador}/220.png`,
+              "https://mc-heads.net/body/MHF_Steve/220"
             ];
             for (const url of fuentes) {
               const img = await descargarImagenBase64(url);
@@ -149,6 +163,7 @@ jobs:
               desdeCuando: ahora,
               alertaId: null,
               alertaTipo: null,
+              vistaActual: "skins",
               semanaInicio: obtenerInicioSemana(ahora),
               tiempoSemanal: {},
               activos: {},
@@ -163,6 +178,7 @@ jobs:
                   desdeCuando: cargado.desdeCuando ?? ahora,
                   alertaId: cargado.alertaId ?? null,
                   alertaTipo: cargado.alertaTipo ?? null,
+                  vistaActual: cargado.vistaActual ?? "skins",
                   semanaInicio: cargado.semanaInicio ?? obtenerInicioSemana(ahora),
                   tiempoSemanal: cargado.tiempoSemanal ?? {},
                   activos: cargado.activos ?? {},
@@ -180,13 +196,14 @@ jobs:
             const [pingMs, res] = await Promise.all([
               medirPingTCP(process.env.SERVER_HOST, process.env.SERVER_PORT),
               fetch(`https://api.mcsrvstat.us/3/${serverAddress}`, {
-                headers: { "User-Agent": "DiscordStatusWebhook/8.8" }
+                headers: { "User-Agent": "DiscordStatusWebhook/9.0" }
               })
             ]);
 
             const data = await res.json();
             const estaOnline = Boolean(data.online);
 
+            // Gestión de alertas persistentes para apagado y temporales para encendido
             if (estaOnline) {
               if (historial.alertaId) {
                 try {
@@ -306,6 +323,15 @@ jobs:
               .filter(r => (ahora - r.salio) < limite24h)
               .slice(0, 5);
 
+            // Alternar entre "panel" y "skins" únicamente si está online y hay jugadores conectados
+            let vistaRender = "panel";
+            if (estaOnline && online > 0) {
+              vistaRender = historial.vistaActual === "panel" ? "skins" : "panel";
+              historial.vistaActual = vistaRender;
+            } else {
+              historial.vistaActual = "panel";
+            }
+
             fs.writeFileSync(archivoHistorial, JSON.stringify(historial, null, 2));
 
             let colorAcento = "#ef4444";
@@ -361,21 +387,41 @@ jobs:
 
             const recientesMostrar = historial.recientes.slice(0, 4);
 
-            const nombresUnicos = new Set();
-            slotsVisibles.forEach(j => { if (!j.anonimo) nombresUnicos.add(j.nombre); });
-            topRanking.forEach(([nombre]) => nombresUnicos.add(nombre));
-            recientesMostrar.forEach(r => nombresUnicos.add(r.nombre));
-            if (slotsVisibles.some(j => j.anonimo)) nombresUnicos.add("MHF_Steve");
-
+            // Descargar solo las imágenes necesarias según la vista del turno actual
             const mapaAvatares = {};
-            await Promise.all(
-              Array.from(nombresUnicos).map(async (nombre) => {
-                mapaAvatares[nombre] = await descargarAvatarBase64(nombre, nombre === "MHF_Steve");
-              })
-            );
+            const mapaCuerpos = {};
+
+            if (vistaRender === "skins") {
+              const nombresCuerpos = new Set();
+              slotsVisibles.forEach(j => {
+                if (j.anonimo) nombresCuerpos.add("MHF_Steve");
+                else nombresCuerpos.add(j.nombre);
+              });
+              await Promise.all(
+                Array.from(nombresCuerpos).map(async (nombre) => {
+                  mapaCuerpos[nombre] = await descargarCuerpoBase64(nombre, nombre === "MHF_Steve");
+                })
+              );
+            } else {
+              const nombresUnicos = new Set();
+              slotsVisibles.forEach(j => { if (!j.anonimo) nombresUnicos.add(j.nombre); });
+              topRanking.forEach(([nombre]) => nombresUnicos.add(nombre));
+              recientesMostrar.forEach(r => nombresUnicos.add(r.nombre));
+              if (slotsVisibles.some(j => j.anonimo)) nombresUnicos.add("MHF_Steve");
+
+              await Promise.all(
+                Array.from(nombresUnicos).map(async (nombre) => {
+                  mapaAvatares[nombre] = await descargarAvatarBase64(nombre, nombre === "MHF_Steve");
+                })
+              );
+            }
 
             function obtenerAvatar(nombre, anonimo = false) {
               return anonimo ? (mapaAvatares["MHF_Steve"] || null) : (mapaAvatares[nombre] || null);
+            }
+
+            function obtenerCuerpo(nombre, anonimo = false) {
+              return anonimo ? (mapaCuerpos["MHF_Steve"] || null) : (mapaCuerpos[nombre] || null);
             }
 
             const anchoSVG = 900;
@@ -384,160 +430,269 @@ jobs:
             const yPanels = 90;
             const altoPanel = 328;
 
-            // --- PANEL 1 (Izquierda): CONECTADOS AHORA 100% auto-ajustable desde 1 hasta 20 ---
-            let svgConectados = "";
-            const totalConectados = slotsVisibles.length;
+            let svgCuerpoPrincipal = "";
 
-            if (totalConectados === 0) {
-              const cx = 166;
-              const cy = yPanels + 148;
-              const msgPrincipal = estaOnline ? "Nadie conectado ahora." : "Servidor apagado.";
-              const msgSecundario = estaOnline ? "El servidor está vacío en este momento." : "Esperando restablecimiento de señal.";
-              svgConectados = `
-                <g opacity="0.85">
-                  <circle cx="${cx}" cy="${cy}" r="48" fill="#171b24" stroke="#2a3242" stroke-width="1.2"/>
-                  <circle cx="${cx}" cy="${cy}" r="32" fill="none" stroke="#252c3b" stroke-width="1"/>
-                  <circle cx="${cx}" cy="${cy}" r="16" fill="none" stroke="#252c3b" stroke-width="1"/>
-                  <line x1="${cx - 48}" y1="${cy}" x2="${cx + 48}" y2="${cy}" stroke="#232936" stroke-width="1"/>
-                  <line x1="${cx}" y1="${cy - 48}" x2="${cx}" y2="${cy + 48}" stroke="#232936" stroke-width="1"/>
-                  <path d="M ${cx} ${cy} L ${cx + 33.9} ${cy - 33.9} A 48 48 0 0 1 ${cx + 48} ${cy} Z" fill="url(#radarSweep)" />
-                  <line x1="${cx}" y1="${cy}" x2="${cx + 33.9}" y2="${cy - 33.9}" stroke="#4b5563" stroke-width="1.5"/>
-                  <circle cx="${cx}" cy="${cy}" r="3.5" fill="#64748b"/>
+            if (vistaRender === "skins") {
+              // ============================================================
+              // VISTA B: ESCUADRÓN EN LÍNEA (SKINS DE CUERPO COMPLETO)
+              // ============================================================
+              const total = slotsVisibles.length;
+              const filas = total > 8 ? 2 : 1;
+              const cols = Math.ceil(total / filas);
+
+              const areaX = 8;
+              const areaY = yPanels + 46;
+              const areaW = 884;
+              const areaH = 276;
+              const gapX = cols > 6 ? 6 : 8;
+              const gapY = 6;
+
+              const cardW = (areaW - gapX * (cols - 1)) / cols;
+              const cardH = (areaH - gapY * (filas - 1)) / filas;
+
+              // Altura del personaje 3D (proporción ~1:2 ancho:alto) y tipografías
+              const textBlockH = filas === 1 ? 46 : 32;
+              const maxSkinH = Math.max(48, cardH - textBlockH - 12);
+              const maxSkinW = Math.max(24, cardW - 16);
+              const skinH = Math.min(maxSkinH, maxSkinW * 2);
+              const skinW = skinH * 0.5;
+
+              const fontName = filas === 1
+                ? (cols <= 4 ? 17 : (cols <= 6 ? 15 : 13))
+                : (cols <= 6 ? 12 : 10.5);
+              const fontTime = filas === 1
+                ? (cols <= 4 ? 14 : (cols <= 6 ? 13 : 11.5))
+                : (cols <= 6 ? 10.5 : 9.5);
+
+              let svgSkinsGrid = "";
+              slotsVisibles.forEach((j, idx) => {
+                const row = Math.floor(idx / cols);
+                const col = idx % cols;
+
+                // Centrar la última fila si tiene menos elementos que la primera
+                const itemsEnEstaFila = (row === filas - 1) ? (total - row * cols) : cols;
+                const filaW = itemsEnEstaFila * cardW + (itemsEnEstaFila - 1) * gapX;
+                const offsetXFila = (areaW - filaW) / 2;
+
+                const x = areaX + offsetXFila + col * (cardW + gapX);
+                const y = areaY + row * (cardH + gapY);
+                const cx = x + cardW / 2;
+
+                const skinX = cx - skinW / 2;
+                const skinY = y + (cardH - textBlockH - skinH) / 2 + 2;
+                const baseY = skinY + skinH;
+                const nameY = y + cardH - (filas === 1 ? 24 : 17);
+                const timeY = y + cardH - (filas === 1 ? 7 : 5);
+
+                const cuerpo = obtenerCuerpo(j.nombre, j.anonimo);
+                const skinTag = cuerpo
+                  ? `<image href="${cuerpo}" x="${skinX.toFixed(1)}" y="${skinY.toFixed(1)}" width="${skinW.toFixed(1)}" height="${skinH.toFixed(1)}" preserveAspectRatio="xMidYMid meet" />`
+                  : `<rect x="${skinX.toFixed(1)}" y="${skinY.toFixed(1)}" width="${skinW.toFixed(1)}" height="${skinH.toFixed(1)}" rx="6" fill="#232936" />`;
+
+                svgSkinsGrid += `
+                  <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${cardW.toFixed(1)}" height="${cardH.toFixed(1)}" rx="7" fill="#161a24" stroke="#252c3b" stroke-width="1.1"/>
+                  <ellipse cx="${cx.toFixed(1)}" cy="${(baseY - 2).toFixed(1)}" rx="${(skinW * 0.55).toFixed(1)}" ry="${(filas === 1 ? 6 : 4)}" fill="#090b10" stroke="#2a3242" stroke-width="0.9" opacity="0.9"/>
+                  ${skinTag}
+                  <text x="${cx.toFixed(1)}" y="${nameY.toFixed(1)}" fill="#f8fafc" font-size="${fontName}" font-weight="800" text-anchor="middle">${esc(j.nombre)}</text>
+                  <text x="${cx.toFixed(1)}" y="${timeY.toFixed(1)}" fill="#4ade80" font-size="${fontTime}" font-weight="700" text-anchor="middle">${esc(j.tiempo)}</text>
+                `;
+              });
+
+              svgCuerpoPrincipal = `
+                ${panelTactico(2, yPanels, 896, altoPanel)}
+                <g transform="translate(18, ${yPanels + 22})" stroke="#ef4444" stroke-width="1.6" fill="none">
+                  <circle cx="0" cy="-4" r="3"/>
+                  <path d="M -5 5 C -5 1, 5 1, 5 5"/>
                 </g>
-                <text x="${cx}" y="${cy + 74}" fill="#f1f5f9" font-size="17.5" font-weight="700" text-anchor="middle">${esc(msgPrincipal)}</text>
-                <text x="${cx}" y="${cy + 98}" fill="#7c8798" font-size="14" text-anchor="middle">${esc(msgSecundario)}</text>
+                <text x="30" y="${yPanels + 28}" fill="#ef4444" font-size="15.5" font-weight="800" letter-spacing="0.6">ESCUADRÓN EN LÍNEA — VISTA DE CAMPO</text>
+                <rect x="786" y="${yPanels + 11}" width="102" height="22" rx="11" fill="#132a1e" stroke="#1e4631" stroke-width="1"/>
+                <text x="837" y="${yPanels + 26}" fill="#4ade80" font-size="12" font-weight="800" text-anchor="middle">${online} EN ZONA</text>
+                <line x1="2" y1="${yPanels + 41}" x2="898" y2="${yPanels + 41}" stroke="#1e2430" stroke-width="1.2"/>
+                ${svgSkinsGrid}
               `;
             } else {
-              // 1-2: 1 col | 3-10: 2 cols | 11-15: 3 cols | 16+: 4 cols
-              let cols = 2;
-              if (totalConectados <= 2) cols = 1;
-              else if (totalConectados > 15) cols = 4;
-              else if (totalConectados > 10) cols = 3;
+              // ============================================================
+              // VISTA A: PANEL TÁCTICO DE 3 COLUMNAS
+              // ============================================================
+              let svgConectados = "";
+              const totalConectados = slotsVisibles.length;
 
-              const filas = Math.ceil(totalConectados / cols);
-              const gap = cols >= 3 ? 3 : 4;
-              const areaX = 4;
-              const areaY = yPanels + 46;
-              const areaW = 324;
-              const areaH = 276;
+              if (totalConectados === 0) {
+                const cx = 166;
+                const cy = yPanels + 148;
+                const msgPrincipal = estaOnline ? "Nadie conectado ahora." : "Servidor apagado.";
+                const msgSecundario = estaOnline ? "El servidor está vacío en este momento." : "Esperando restablecimiento de señal.";
+                svgConectados = `
+                  <g opacity="0.85">
+                    <circle cx="${cx}" cy="${cy}" r="48" fill="#171b24" stroke="#2a3242" stroke-width="1.2"/>
+                    <circle cx="${cx}" cy="${cy}" r="32" fill="none" stroke="#252c3b" stroke-width="1"/>
+                    <circle cx="${cx}" cy="${cy}" r="16" fill="none" stroke="#252c3b" stroke-width="1"/>
+                    <line x1="${cx - 48}" y1="${cy}" x2="${cx + 48}" y2="${cy}" stroke="#232936" stroke-width="1"/>
+                    <line x1="${cx}" y1="${cy - 48}" x2="${cx}" y2="${cy + 48}" stroke="#232936" stroke-width="1"/>
+                    <path d="M ${cx} ${cy} L ${cx + 33.9} ${cy - 33.9} A 48 48 0 0 1 ${cx + 48} ${cy} Z" fill="url(#radarSweep)" />
+                    <line x1="${cx}" y1="${cy}" x2="${cx + 33.9}" y2="${cy - 33.9}" stroke="#4b5563" stroke-width="1.5"/>
+                    <circle cx="${cx}" cy="${cy}" r="3.5" fill="#64748b"/>
+                  </g>
+                  <text x="${cx}" y="${cy + 74}" fill="#f1f5f9" font-size="17.5" font-weight="700" text-anchor="middle">${esc(msgPrincipal)}</text>
+                  <text x="${cx}" y="${cy + 98}" fill="#7c8798" font-size="14" text-anchor="middle">${esc(msgSecundario)}</text>
+                `;
+              } else {
+                let cols = 2;
+                if (totalConectados <= 2) cols = 1;
+                else if (totalConectados > 15) cols = 4;
+                else if (totalConectados > 10) cols = 3;
 
-              const cardW = (areaW - gap * (cols - 1)) / cols;
-              const cardH = (areaH - gap * (filas - 1)) / filas;
+                const filas = Math.ceil(totalConectados / cols);
+                const gap = cols >= 3 ? 3 : 4;
+                const areaX = 4;
+                const areaY = yPanels + 46;
+                const areaW = 324;
+                const areaH = 276;
 
-              let avatarSize = 40;
-              let fontName = 14;
-              let fontTime = 13.5;
+                const cardW = (areaW - gap * (cols - 1)) / cols;
+                const cardH = (areaH - gap * (filas - 1)) / filas;
 
-              if (totalConectados === 1) {
-                avatarSize = 84;
-                fontName = 22;
-                fontTime = 17.5;
-              } else if (totalConectados === 2) {
-                avatarSize = 62;
-                fontName = 19.5;
-                fontTime = 16;
-              } else if (filas === 2) {
-                avatarSize = 48;
-                fontName = 15;
-                fontTime = 14;
-              } else if (cols === 2 && filas > 3) {
-                avatarSize = Math.min(34, Math.floor(cardH - 14));
-                fontName = 13;
-                fontTime = 12;
-              } else if (cols === 3) {
-                avatarSize = Math.min(26, Math.floor(cardH - 16));
-                fontName = 10.5;
-                fontTime = 9.8;
-              } else if (cols >= 4) {
-                avatarSize = Math.min(20, Math.floor(cardH - 16));
-                fontName = 9;
-                fontTime = 8.5;
+                let avatarSize = 40;
+                let fontName = 14;
+                let fontTime = 13.5;
+
+                if (totalConectados === 1) {
+                  avatarSize = 84;
+                  fontName = 22;
+                  fontTime = 17.5;
+                } else if (totalConectados === 2) {
+                  avatarSize = 62;
+                  fontName = 19.5;
+                  fontTime = 16;
+                } else if (filas === 2) {
+                  avatarSize = 48;
+                  fontName = 15;
+                  fontTime = 14;
+                } else if (cols === 2 && filas > 3) {
+                  avatarSize = Math.min(34, Math.floor(cardH - 14));
+                  fontName = 13;
+                  fontTime = 12;
+                } else if (cols === 3) {
+                  avatarSize = Math.min(26, Math.floor(cardH - 16));
+                  fontName = 10.5;
+                  fontTime = 9.8;
+                } else if (cols >= 4) {
+                  avatarSize = Math.min(20, Math.floor(cardH - 16));
+                  fontName = 9;
+                  fontTime = 8.5;
+                }
+
+                slotsVisibles.forEach((j, idx) => {
+                  const col = idx % cols;
+                  const row = Math.floor(idx / cols);
+                  const x = areaX + col * (cardW + gap);
+                  const y = areaY + row * (cardH + gap);
+
+                  const padLeft = cols === 1 ? 16 : (cols >= 3 ? 4 : 6);
+                  const avatarY = y + (cardH - avatarSize) / 2;
+                  const textX = x + padLeft + avatarSize + (cols === 1 ? 14 : (cols >= 3 ? 4 : 6));
+                  const yName = y + cardH * 0.45;
+                  const yTime = y + cardH * 0.67;
+
+                  const avatar = obtenerAvatar(j.nombre, j.anonimo);
+                  const avatarTag = avatar
+                    ? `<rect x="${(x + padLeft - 1).toFixed(1)}" y="${(avatarY - 1).toFixed(1)}" width="${avatarSize + 2}" height="${avatarSize + 2}" rx="5" fill="#0b0d12" /><image href="${avatar}" x="${(x + padLeft).toFixed(1)}" y="${avatarY.toFixed(1)}" width="${avatarSize}" height="${avatarSize}" image-rendering="pixelated" />`
+                    : `<rect x="${(x + padLeft).toFixed(1)}" y="${avatarY.toFixed(1)}" width="${avatarSize}" height="${avatarSize}" rx="5" fill="#232936" />`;
+
+                  svgConectados += `
+                    <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${cardW.toFixed(1)}" height="${cardH.toFixed(1)}" rx="6" fill="#181c26" stroke="#262e3d" stroke-width="1"/>
+                    ${avatarTag}
+                    <text x="${textX.toFixed(1)}" y="${yName.toFixed(1)}" fill="#f8fafc" font-size="${fontName}" font-weight="700">${esc(j.nombre)}</text>
+                    <text x="${textX.toFixed(1)}" y="${yTime.toFixed(1)}" fill="#94a3b8" font-size="${fontTime}" font-weight="600">${esc(j.tiempo)}</text>
+                  `;
+                });
               }
 
-              slotsVisibles.forEach((j, idx) => {
-                const col = idx % cols;
-                const row = Math.floor(idx / cols);
-                const x = areaX + col * (cardW + gap);
-                const y = areaY + row * (cardH + gap);
+              const estilosTop = [
+                { bg: "#262118", border: "#6e5523", rankColor: "#fbbf24", barColor: "#eab308" },
+                { bg: "#2a303b", border: "#94a3b8", rankColor: "#f1f5f9", barColor: "#e2e8f0" },
+                { bg: "#241b17", border: "#6b4228", rankColor: "#ea580c", barColor: "#d97706" },
+                { bg: "#171b24", border: "#252c3b", rankColor: "#7c8798", barColor: "#64748b" }
+              ];
 
-                const padLeft = cols === 1 ? 16 : (cols >= 3 ? 4 : 6);
-                const avatarY = y + (cardH - avatarSize) / 2;
-                const textX = x + padLeft + avatarSize + (cols === 1 ? 14 : (cols >= 3 ? 4 : 6));
-                const yName = y + cardH * 0.45;
-                const yTime = y + cardH * 0.67;
+              let svgTop = "";
+              if (topRanking.length === 0) {
+                svgTop = `<text x="485" y="${yPanels + 165}" fill="#7c8798" font-size="17.5" font-style="italic" text-anchor="middle">Acumulando horas...</text>`;
+              } else {
+                const maxMs = Math.max(1, topRanking[0][1]);
+                topRanking.forEach(([nombre, ms], idx) => {
+                  const y = yPanels + 46 + idx * 70;
+                  const st = estilosTop[idx] || estilosTop[3];
+                  const avatar = obtenerAvatar(nombre, false);
+                  const textoTiempo = formatearDuracion(ms);
+                  const anchoBarraMax = 198;
+                  const anchoBarra = Math.max(14, Math.round((ms / maxMs) * anchoBarraMax));
 
-                const avatar = obtenerAvatar(j.nombre, j.anonimo);
-                const avatarTag = avatar
-                  ? `<rect x="${(x + padLeft - 1).toFixed(1)}" y="${(avatarY - 1).toFixed(1)}" width="${avatarSize + 2}" height="${avatarSize + 2}" rx="5" fill="#0b0d12" /><image href="${avatar}" x="${(x + padLeft).toFixed(1)}" y="${avatarY.toFixed(1)}" width="${avatarSize}" height="${avatarSize}" image-rendering="pixelated" />`
-                  : `<rect x="${(x + padLeft).toFixed(1)}" y="${avatarY.toFixed(1)}" width="${avatarSize}" height="${avatarSize}" rx="5" fill="#232936" />`;
+                  const avatarTag = avatar
+                    ? `<rect x="383" y="${y + 12}" width="42" height="42" rx="5" fill="#0d1016" stroke="${idx === 1 ? "#94a3b8" : "#334155"}" stroke-width="1"/><image href="${avatar}" x="384" y="${y + 13}" width="40" height="40" image-rendering="pixelated" />`
+                    : `<rect x="384" y="${y + 13}" width="40" height="40" rx="5" fill="#232936" />`;
 
-                svgConectados += `
-                  <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${cardW.toFixed(1)}" height="${cardH.toFixed(1)}" rx="6" fill="#181c26" stroke="#262e3d" stroke-width="1"/>
-                  ${avatarTag}
-                  <text x="${textX.toFixed(1)}" y="${yName.toFixed(1)}" fill="#f8fafc" font-size="${fontName}" font-weight="700">${esc(j.nombre)}</text>
-                  <text x="${textX.toFixed(1)}" y="${yTime.toFixed(1)}" fill="#94a3b8" font-size="${fontTime}" font-weight="600">${esc(j.tiempo)}</text>
-                `;
-              });
-            }
+                  svgTop += `
+                    <rect x="338" y="${y}" width="294" height="66" rx="6" fill="${st.bg}" stroke="${st.border}" stroke-width="${idx === 1 ? "1.3" : "1.1"}"/>
+                    <text x="346" y="${y + 39}" fill="${st.rankColor}" font-size="16.5" font-weight="800">#0${idx + 1}</text>
+                    ${avatarTag}
+                    <text x="431" y="${y + 30}" fill="#f8fafc" font-size="16.5" font-weight="700">${esc(nombre)}</text>
+                    <text x="625" y="${y + 30}" fill="${idx === 1 ? "#e2e8f0" : "#cbd5e1"}" font-size="14.5" font-weight="600" text-anchor="end">${esc(textoTiempo)}</text>
+                    <rect x="431" y="${y + 44}" width="${anchoBarraMax}" height="7" rx="3.5" fill="#0f1218"/>
+                    <rect x="431" y="${y + 44}" width="${anchoBarra}" height="7" rx="3.5" fill="${st.barColor}"/>
+                  `;
+                });
+              }
 
-            // --- PANEL 2 (Centro): TOP ACTIVOS SEMANA ---
-            const estilosTop = [
-              { bg: "#262118", border: "#6e5523", rankColor: "#fbbf24", barColor: "#eab308" },
-              { bg: "#2a303b", border: "#94a3b8", rankColor: "#f1f5f9", barColor: "#e2e8f0" },
-              { bg: "#241b17", border: "#6b4228", rankColor: "#ea580c", barColor: "#d97706" },
-              { bg: "#171b24", border: "#252c3b", rankColor: "#7c8798", barColor: "#64748b" }
-            ];
+              let svgRecientes = "";
+              if (recientesMostrar.length === 0) {
+                svgRecientes = `<text x="769" y="${yPanels + 165}" fill="#7c8798" font-size="17.5" font-style="italic" text-anchor="middle">Sin salidas (24h).</text>`;
+              } else {
+                recientesMostrar.forEach((r, idx) => {
+                  const y = yPanels + 46 + idx * 70;
+                  const avatar = obtenerAvatar(r.nombre, false);
+                  const textoRelativo = formatearRelativo(r.salio, ahora);
 
-            let svgTop = "";
-            if (topRanking.length === 0) {
-              svgTop = `<text x="485" y="${yPanels + 165}" fill="#7c8798" font-size="17.5" font-style="italic" text-anchor="middle">Acumulando horas...</text>`;
-            } else {
-              const maxMs = Math.max(1, topRanking[0][1]);
-              topRanking.forEach(([nombre, ms], idx) => {
-                const y = yPanels + 46 + idx * 70;
-                const st = estilosTop[idx] || estilosTop[3];
-                const avatar = obtenerAvatar(nombre, false);
-                const textoTiempo = formatearDuracion(ms);
-                const anchoBarraMax = 198;
-                const anchoBarra = Math.max(14, Math.round((ms / maxMs) * anchoBarraMax));
+                  const avatarTag = avatar
+                    ? `<rect x="649" y="${y + 12}" width="42" height="42" rx="5" fill="#0d1016" stroke="#334155" stroke-width="1"/><image href="${avatar}" x="650" y="${y + 13}" width="40" height="40" image-rendering="pixelated" />`
+                    : `<rect x="650" y="${y + 13}" width="40" height="40" rx="5" fill="#232936" />`;
 
-                const avatarTag = avatar
-                  ? `<rect x="383" y="${y + 12}" width="42" height="42" rx="5" fill="#0d1016" stroke="${idx === 1 ? "#94a3b8" : "#334155"}" stroke-width="1"/><image href="${avatar}" x="384" y="${y + 13}" width="40" height="40" image-rendering="pixelated" />`
-                  : `<rect x="384" y="${y + 13}" width="40" height="40" rx="5" fill="#232936" />`;
+                  svgRecientes += `
+                    <rect x="642" y="${y}" width="254" height="66" rx="6" fill="#171b24" stroke="#252c3b" stroke-width="1"/>
+                    ${avatarTag}
+                    <text x="698" y="${y + 39}" fill="#f8fafc" font-size="16" font-weight="700">${esc(r.nombre)}</text>
+                    <text x="890" y="${y + 39}" fill="#94a3b8" font-size="14" font-weight="600" text-anchor="end">${esc(textoRelativo)}</text>
+                  `;
+                });
+              }
 
-                svgTop += `
-                  <rect x="338" y="${y}" width="294" height="66" rx="6" fill="${st.bg}" stroke="${st.border}" stroke-width="${idx === 1 ? "1.3" : "1.1"}"/>
-                  <text x="346" y="${y + 39}" fill="${st.rankColor}" font-size="16.5" font-weight="800">#0${idx + 1}</text>
-                  ${avatarTag}
-                  <text x="431" y="${y + 30}" fill="#f8fafc" font-size="16.5" font-weight="700">${esc(nombre)}</text>
-                  <text x="625" y="${y + 30}" fill="${idx === 1 ? "#e2e8f0" : "#cbd5e1"}" font-size="14.5" font-weight="600" text-anchor="end">${esc(textoTiempo)}</text>
-                  <rect x="431" y="${y + 44}" width="${anchoBarraMax}" height="7" rx="3.5" fill="#0f1218"/>
-                  <rect x="431" y="${y + 44}" width="${anchoBarra}" height="7" rx="3.5" fill="${st.barColor}"/>
-                `;
-              });
-            }
+              svgCuerpoPrincipal = `
+                <!-- Columna 1: CONECTADOS AHORA (x=2, w=328) -->
+                ${panelTactico(2, yPanels, 328, altoPanel)}
+                <text x="14" y="${yPanels + 28}" fill="#ef4444" font-size="15.5" font-weight="800" letter-spacing="0.5">CONECTADOS AHORA</text>
+                <rect x="238" y="${yPanels + 11}" width="84" height="22" rx="11" fill="#1a1f2b" stroke="#2c3547" stroke-width="1"/>
+                <text x="280" y="${yPanels + 26}" fill="#cbd5e1" font-size="12" font-weight="700" text-anchor="middle">${online} ACTIVOS</text>
+                <line x1="2" y1="${yPanels + 41}" x2="330" y2="${yPanels + 41}" stroke="#1e2430" stroke-width="1.2"/>
+                ${svgConectados}
 
-            // --- PANEL 3 (Derecha): RECIENTES 24H ---
-            let svgRecientes = "";
-            if (recientesMostrar.length === 0) {
-              svgRecientes = `<text x="769" y="${yPanels + 165}" fill="#7c8798" font-size="17.5" font-style="italic" text-anchor="middle">Sin salidas (24h).</text>`;
-            } else {
-              recientesMostrar.forEach((r, idx) => {
-                const y = yPanels + 46 + idx * 70;
-                const avatar = obtenerAvatar(r.nombre, false);
-                const textoRelativo = formatearRelativo(r.salio, ahora);
+                <!-- Columna 2: TOP ACTIVOS (SEMANA) (x=336, w=298) -->
+                ${panelTactico(336, yPanels, 298, altoPanel)}
+                <g transform="translate(352, ${yPanels + 22})" stroke="#ef4444" stroke-width="1.5" fill="none">
+                  <path d="M -4 -6 H 4 V -1 C 4 2, -4 2, -4 -1 Z"/>
+                  <line x1="0" y1="2" x2="0" y2="5"/>
+                  <line x1="-3" y1="5" x2="3" y2="5"/>
+                </g>
+                <text x="364" y="${yPanels + 28}" fill="#ef4444" font-size="15.5" font-weight="800" letter-spacing="0.5">TOP ACTIVOS (SEMANA)</text>
+                <line x1="336" y1="${yPanels + 41}" x2="634" y2="${yPanels + 41}" stroke="#1e2430" stroke-width="1.2"/>
+                ${svgTop}
 
-                const avatarTag = avatar
-                  ? `<rect x="649" y="${y + 12}" width="42" height="42" rx="5" fill="#0d1016" stroke="#334155" stroke-width="1"/><image href="${avatar}" x="650" y="${y + 13}" width="40" height="40" image-rendering="pixelated" />`
-                  : `<rect x="650" y="${y + 13}" width="40" height="40" rx="5" fill="#232936" />`;
-
-                svgRecientes += `
-                  <rect x="642" y="${y}" width="254" height="66" rx="6" fill="#171b24" stroke="#252c3b" stroke-width="1"/>
-                  ${avatarTag}
-                  <text x="698" y="${y + 39}" fill="#f8fafc" font-size="16" font-weight="700">${esc(r.nombre)}</text>
-                  <text x="890" y="${y + 39}" fill="#94a3b8" font-size="14" font-weight="600" text-anchor="end">${esc(textoRelativo)}</text>
-                `;
-              });
+                <!-- Columna 3: RECIENTES (24H) (x=640, w=258) -->
+                ${panelTactico(640, yPanels, 258, altoPanel)}
+                ${iconoReloj(656, yPanels + 22.5, "#ef4444")}
+                <text x="668" y="${yPanels + 28}" fill="#ef4444" font-size="15.5" font-weight="800" letter-spacing="0.5">RECIENTES (24H)</text>
+                <line x1="640" y1="${yPanels + 41}" x2="898" y2="${yPanels + 41}" stroke="#1e2430" stroke-width="1.2"/>
+                ${svgRecientes}
+              `;
             }
 
             // 10 bloques de capacidad en SOBREVIVIENTES
@@ -632,32 +787,8 @@ jobs:
               <text x="732" y="${yHeader + 71}" fill="#64748b" font-size="10.5" font-weight="700">LATENCIA</text>
               ${svgBarrasPing}
 
-              <!-- 3 COLUMNAS INFERIORES DE BORDE A BORDE SIN PADDING SOBRANTE (y=90, h=328) -->
-              <!-- Columna 1: CONECTADOS AHORA (x=2, w=328) -->
-              ${panelTactico(2, yPanels, 328, altoPanel)}
-              <text x="14" y="${yPanels + 28}" fill="#ef4444" font-size="15.5" font-weight="800" letter-spacing="0.5">CONECTADOS AHORA</text>
-              <rect x="238" y="${yPanels + 11}" width="84" height="22" rx="11" fill="#1a1f2b" stroke="#2c3547" stroke-width="1"/>
-              <text x="280" y="${yPanels + 26}" fill="#cbd5e1" font-size="12" font-weight="700" text-anchor="middle">${online} ACTIVOS</text>
-              <line x1="2" y1="${yPanels + 41}" x2="330" y2="${yPanels + 41}" stroke="#1e2430" stroke-width="1.2"/>
-              ${svgConectados}
-
-              <!-- Columna 2: TOP ACTIVOS (SEMANA) (x=336, w=298) -->
-              ${panelTactico(336, yPanels, 298, altoPanel)}
-              <g transform="translate(352, ${yPanels + 22})" stroke="#ef4444" stroke-width="1.5" fill="none">
-                <path d="M -4 -6 H 4 V -1 C 4 2, -4 2, -4 -1 Z"/>
-                <line x1="0" y1="2" x2="0" y2="5"/>
-                <line x1="-3" y1="5" x2="3" y2="5"/>
-              </g>
-              <text x="364" y="${yPanels + 28}" fill="#ef4444" font-size="15.5" font-weight="800" letter-spacing="0.5">TOP ACTIVOS (SEMANA)</text>
-              <line x1="336" y1="${yPanels + 41}" x2="634" y2="${yPanels + 41}" stroke="#1e2430" stroke-width="1.2"/>
-              ${svgTop}
-
-              <!-- Columna 3: RECIENTES (24H) (x=640, w=258) -->
-              ${panelTactico(640, yPanels, 258, altoPanel)}
-              ${iconoReloj(656, yPanels + 22.5, "#ef4444")}
-              <text x="668" y="${yPanels + 28}" fill="#ef4444" font-size="15.5" font-weight="800" letter-spacing="0.5">RECIENTES (24H)</text>
-              <line x1="640" y1="${yPanels + 41}" x2="898" y2="${yPanels + 41}" stroke="#1e2430" stroke-width="1.2"/>
-              ${svgRecientes}
+              <!-- CUERPO INFERIOR INTERCALADO (Panel 3 Columnas <-> Escuadrón Cuerpo Completo) -->
+              ${svgCuerpoPrincipal}
             </svg>`;
 
             const resvg = new Resvg(svg, {
@@ -686,5 +817,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add historial.json
-          git diff --staged --quiet || git commit -m "Escalar tarjetas de conectados desde 1 hasta 20 sin espacios vacíos [skip ci]"
+          git diff --staged --quiet || git commit -m "Alternar entre panel táctico de 3 columnas y vista de skins de cuerpo completo [skip ci]"
           git push
