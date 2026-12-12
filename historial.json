@@ -5,7 +5,7 @@
   "alertaTipo": null,
   "semanaInicio": 1796623200000,
   "tiempoSemanal": {
-    "EthanMiller": 32350866,
+    "EthanMiller": 32409030,
     "Abi_Avellana": 37862699,
     "pato1234": 16568352,
     "tyronmtz": 2941812,
@@ -20,15 +20,14 @@
   "activos": {
     "EthanMiller": {
       "inicio": 1797038170153,
-      "ultimaVez": 1797039858435
+      "ultimaVez": 1797039916599
+    },
+    "FarenAmuch": {
+      "inicio": 1797039916599,
+      "ultimaVez": 1797039916599
     }
   },
   "recientes": [
-    {
-      "nombre": "FarenAmuch",
-      "salio": 1797033321843,
-      "duracionMs": 607521
-    },
     {
       "nombre": "HarielXD",
       "salio": 1797016465223,
