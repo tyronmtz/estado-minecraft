@@ -3,13 +3,13 @@
   "desdeCuando": 1797100149653,
   "alertaId": null,
   "alertaTipo": null,
-  "vistaActual": "panel",
+  "vistaActual": "skins",
   "semanaInicio": 1796623200000,
   "tiempoSemanal": {
-    "EthanMiller": 58687567,
+    "EthanMiller": 58739687,
     "Abi_Avellana": 54550351,
     "pato1234": 24305220,
-    "tyronmtz": 3617908,
+    "tyronmtz": 3670028,
     "Ceramochis": 27837592,
     "V4SITO": 4674379,
     "defust": 12745412,
@@ -21,11 +21,11 @@
   "activos": {
     "EthanMiller": {
       "inicio": 1797113349478,
-      "ultimaVez": 1797116424603
+      "ultimaVez": 1797116476723
     },
     "tyronmtz": {
       "inicio": 1797115748507,
-      "ultimaVez": 1797116424603
+      "ultimaVez": 1797116476723
     }
   },
   "recientes": [
