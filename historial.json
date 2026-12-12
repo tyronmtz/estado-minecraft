@@ -17,13 +17,13 @@
     "FarenAmuch": 2460217,
     "HarielXD": 596862
   },
-  "activos": {},
+  "activos": {
+    "EthanMiller": {
+      "inicio": 1797038170153,
+      "ultimaVez": 1797038170153
+    }
+  },
   "recientes": [
-    {
-      "nombre": "EthanMiller",
-      "salio": 1797034691175,
-      "duracionMs": 348881
-    },
     {
       "nombre": "FarenAmuch",
       "salio": 1797033321843,
