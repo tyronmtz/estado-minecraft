@@ -13,21 +13,22 @@
     "V4SITO": 4674379,
     "defust": 12745412,
     "Josias1224": 1272947,
-    "DoubleDdan": 27149618,
+    "DoubleDdan": 27208463,
     "FarenAmuch": 3424545,
     "HarielXD": 2632622
   },
   "activos": {
     "DoubleDdan": {
       "inicio": 1797048440091,
-      "ultimaVez": 1797065169672
-    },
-    "Ceramochis": {
-      "inicio": 1797056654064,
-      "ultimaVez": 1797065169672
+      "ultimaVez": 1797065228517
     }
   },
   "recientes": [
+    {
+      "nombre": "Ceramochis",
+      "salio": 1797065228517,
+      "duracionMs": 8574453
+    },
     {
       "nombre": "Abi_Avellana",
       "salio": 1797064876213,
@@ -47,11 +48,6 @@
       "nombre": "HarielXD",
       "salio": 1797051491554,
       "duracionMs": 2098095
-    },
-    {
-      "nombre": "pato1234",
-      "salio": 1797049762214,
-      "duracionMs": 7809200
     }
   ]
 }
