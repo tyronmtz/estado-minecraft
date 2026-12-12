@@ -17,13 +17,13 @@
     "FarenAmuch": 3424545,
     "HarielXD": 2632622
   },
-  "activos": {
-    "DoubleDdan": {
-      "inicio": 1797048440091,
-      "ultimaVez": 1797067091359
-    }
-  },
+  "activos": {},
   "recientes": [
+    {
+      "nombre": "DoubleDdan",
+      "salio": 1797067161157,
+      "duracionMs": 18721066
+    },
     {
       "nombre": "Ceramochis",
       "salio": 1797065228517,
@@ -43,11 +43,6 @@
       "nombre": "EthanMiller",
       "salio": 1797055634515,
       "duracionMs": 10259437
-    },
-    {
-      "nombre": "HarielXD",
-      "salio": 1797051491554,
-      "duracionMs": 2098095
     }
   ]
 }
