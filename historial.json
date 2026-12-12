@@ -1,8 +1,8 @@
 {
   "estadoAnterior": true,
   "desdeCuando": 1797100149653,
-  "alertaId": "1581377392172339403",
-  "alertaTipo": "online",
+  "alertaId": null,
+  "alertaTipo": null,
   "semanaInicio": 1796623200000,
   "tiempoSemanal": {
     "EthanMiller": 47636222,
