@@ -3,7 +3,7 @@
   "desdeCuando": 1797100149653,
   "alertaId": null,
   "alertaTipo": null,
-  "vistaActual": "panel",
+  "vistaActual": "skins",
   "semanaInicio": 1796623200000,
   "tiempoSemanal": {
     "EthanMiller": 51843142,
@@ -18,13 +18,13 @@
     "FarenAmuch": 3424545,
     "HarielXD": 2632622
   },
-  "activos": {},
+  "activos": {
+    "EthanMiller": {
+      "inicio": 1797108859975,
+      "ultimaVez": 1797108859975
+    }
+  },
   "recientes": [
-    {
-      "nombre": "EthanMiller",
-      "salio": 1797105739275,
-      "duracionMs": 4270571
-    },
     {
       "nombre": "DoubleDdan",
       "salio": 1797067161157,
