@@ -3,66 +3,67 @@
   "desdeCuando": 1797100149653,
   "alertaId": null,
   "alertaTipo": null,
-  "vistaActual": "panel",
+  "vistaActual": "skins",
   "semanaInicio": 1796623200000,
   "tiempoSemanal": {
-    "EthanMiller": 79197467,
-    "Abi_Avellana": 61580669,
+    "EthanMiller": 79260596,
+    "Abi_Avellana": 61643798,
     "pato1234": 30078346,
-    "tyronmtz": 22922663,
-    "Ceramochis": 29744420,
-    "V4SITO": 5273542,
+    "tyronmtz": 22985792,
+    "Ceramochis": 29807549,
+    "V4SITO": 5336671,
     "defust": 12745412,
     "Josias1224": 1272947,
     "DoubleDdan": 29071305,
-    "FarenAmuch": 5459818,
-    "HarielXD": 8565309,
-    "Devilxy": 6115547,
-    "Mikey9082": 2635097
+    "FarenAmuch": 5522947,
+    "HarielXD": 8628438,
+    "Devilxy": 6178676,
+    "Mikey9082": 2698226
   },
   "activos": {
     "tyronmtz": {
       "inicio": 1797126434756,
-      "ultimaVez": 1797138250329
+      "ultimaVez": 1797138313458
     },
     "EthanMiller": {
       "inicio": 1797130090465,
-      "ultimaVez": 1797138250329
+      "ultimaVez": 1797138313458
     },
     "Abi_Avellana": {
       "inicio": 1797132788386,
-      "ultimaVez": 1797138250329
+      "ultimaVez": 1797138313458
     },
     "Devilxy": {
       "inicio": 1797133570746,
-      "ultimaVez": 1797138250329
+      "ultimaVez": 1797138313458
     },
     "HarielXD": {
       "inicio": 1797135314539,
-      "ultimaVez": 1797138250329
+      "ultimaVez": 1797138313458
     },
     "Mikey9082": {
       "inicio": 1797135615232,
-      "ultimaVez": 1797138250329
+      "ultimaVez": 1797138313458
     },
     "V4SITO": {
       "inicio": 1797137651166,
-      "ultimaVez": 1797138250329
+      "ultimaVez": 1797138313458
     },
     "Ceramochis": {
       "inicio": 1797138021467,
-      "ultimaVez": 1797138250329
+      "ultimaVez": 1797138313458
     },
     "FarenAmuch": {
       "inicio": 1797138133758,
-      "ultimaVez": 1797138250329
-    },
-    "pato1234": {
-      "inicio": 1797138133758,
-      "ultimaVez": 1797138250329
+      "ultimaVez": 1797138313458
     }
   },
   "recientes": [
+    {
+      "nombre": "pato1234",
+      "salio": 1797138313458,
+      "duracionMs": 179700
+    },
     {
       "nombre": "DoubleDdan",
       "salio": 1797067161157,
