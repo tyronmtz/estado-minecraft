@@ -3,68 +3,66 @@
   "desdeCuando": 1797100149653,
   "alertaId": null,
   "alertaTipo": null,
-  "vistaActual": "skins",
+  "vistaActual": "panel",
   "semanaInicio": 1796623200000,
   "tiempoSemanal": {
-    "EthanMiller": 79016300,
-    "Abi_Avellana": 61399502,
+    "EthanMiller": 79080896,
+    "Abi_Avellana": 61464098,
     "pato1234": 29961775,
-    "tyronmtz": 22741496,
-    "Ceramochis": 29563253,
-    "V4SITO": 5092375,
+    "tyronmtz": 22806092,
+    "Ceramochis": 29627849,
+    "V4SITO": 5156971,
     "defust": 12745412,
     "Josias1224": 1272947,
     "DoubleDdan": 29071305,
     "FarenAmuch": 5343247,
-    "HarielXD": 8384142,
-    "Devilxy": 5934380,
-    "Mikey9082": 2453930
+    "HarielXD": 8448738,
+    "Devilxy": 5998976,
+    "Mikey9082": 2518526
   },
   "activos": {
     "tyronmtz": {
       "inicio": 1797126434756,
-      "ultimaVez": 1797138069162
+      "ultimaVez": 1797138133758
     },
     "EthanMiller": {
       "inicio": 1797130090465,
-      "ultimaVez": 1797138069162
+      "ultimaVez": 1797138133758
     },
     "Abi_Avellana": {
       "inicio": 1797132788386,
-      "ultimaVez": 1797138069162
+      "ultimaVez": 1797138133758
     },
     "Devilxy": {
       "inicio": 1797133570746,
-      "ultimaVez": 1797138069162
+      "ultimaVez": 1797138133758
     },
     "HarielXD": {
       "inicio": 1797135314539,
-      "ultimaVez": 1797138069162
+      "ultimaVez": 1797138133758
     },
     "Mikey9082": {
       "inicio": 1797135615232,
-      "ultimaVez": 1797138069162
+      "ultimaVez": 1797138133758
     },
     "V4SITO": {
       "inicio": 1797137651166,
-      "ultimaVez": 1797138069162
+      "ultimaVez": 1797138133758
     },
     "Ceramochis": {
       "inicio": 1797138021467,
-      "ultimaVez": 1797138069162
+      "ultimaVez": 1797138133758
+    },
+    "FarenAmuch": {
+      "inicio": 1797138133758,
+      "ultimaVez": 1797138133758
+    },
+    "pato1234": {
+      "inicio": 1797138133758,
+      "ultimaVez": 1797138133758
     }
   },
   "recientes": [
-    {
-      "nombre": "pato1234",
-      "salio": 1797138069162,
-      "duracionMs": 1738351
-    },
-    {
-      "nombre": "FarenAmuch",
-      "salio": 1797134420733,
-      "duracionMs": 72322
-    },
     {
       "nombre": "DoubleDdan",
       "salio": 1797067161157,
