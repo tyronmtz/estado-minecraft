@@ -18,7 +18,7 @@ jobs:
       - name: Instalar renderizador ligero de imagen
         run: npm install --no-save @resvg/resvg-js
 
-      - name: Telemetría directa, skins Mojang en tiempo real y renderizado HUD
+      - name: Telemetría directa, skins Mojang nítidas (Nearest-Neighbor) y renderizado HUD
         env:
           WEBHOOK_URL: ${{ secrets.WEBHOOK_URL }}
           MESSAGE_ID: ${{ secrets.MESSAGE_ID }}
@@ -28,6 +28,7 @@ jobs:
           node << 'EOF'
           const fs = require("fs");
           const net = require("net");
+          const zlib = require("zlib");
           const { Resvg } = require("@resvg/resvg-js");
 
           function formatearDuracion(ms) {
@@ -66,6 +67,163 @@ jobs:
             return lunes.getTime();
           }
 
+          // =========================================================================
+          // DECODIFICADOR Y ESCALADOR PIXEL-PERFECT (NEAREST NEIGHBOR) EN NODE PURO
+          // =========================================================================
+          const CRC_TABLE = (() => {
+            const t = new Uint32Array(256);
+            for (let n = 0; n < 256; n++) {
+              let c = n;
+              for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+              t[n] = c;
+            }
+            return t;
+          })();
+
+          function crc32(buf) {
+            let c = 0xffffffff;
+            for (let i = 0; i < buf.length; i++) c = CRC_TABLE[(c ^ buf[i]) & 0xff] ^ (c >>> 8);
+            return (c ^ 0xffffffff) >>> 0;
+          }
+
+          function pngChunk(type, data) {
+            const typeBuf = Buffer.from(type, "ascii");
+            const lenBuf = Buffer.alloc(4);
+            lenBuf.writeUInt32BE(data.length, 0);
+            const crcBuf = Buffer.alloc(4);
+            crcBuf.writeUInt32BE(crc32(Buffer.concat([typeBuf, data])), 0);
+            return Buffer.concat([lenBuf, typeBuf, data, crcBuf]);
+          }
+
+          function escalarPngNearestNeighbor(pngBuf, factor = 16) {
+            try {
+              let pos = 8;
+              let width = 0, height = 0, bitDepth = 0, colorType = 0;
+              let palette = null, trns = null;
+              const idatChunks = [];
+
+              while (pos < pngBuf.length) {
+                const len = pngBuf.readUInt32BE(pos);
+                const type = pngBuf.toString("ascii", pos + 4, pos + 8);
+                const data = pngBuf.subarray(pos + 8, pos + 8 + len);
+                pos += 12 + len;
+
+                if (type === "IHDR") {
+                  width = data.readUInt32BE(0);
+                  height = data.readUInt32BE(4);
+                  bitDepth = data[8];
+                  colorType = data[9];
+                } else if (type === "PLTE") {
+                  palette = data;
+                } else if (type === "tRNS") {
+                  trns = data;
+                } else if (type === "IDAT") {
+                  idatChunks.push(data);
+                } else if (type === "IEND") {
+                  break;
+                }
+              }
+
+              if (bitDepth !== 8 || ![0, 2, 3, 4, 6].includes(colorType)) return null;
+
+              const canalesMap = { 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 };
+              const bpp = canalesMap[colorType];
+              const stride = width * bpp;
+              const raw = zlib.inflateSync(Buffer.concat(idatChunks));
+              const unfilt = Buffer.alloc(height * stride);
+
+              for (let y = 0; y < height; y++) {
+                const fType = raw[y * (stride + 1)];
+                const rowStart = y * (stride + 1) + 1;
+                const dstStart = y * stride;
+
+                for (let x = 0; x < stride; x++) {
+                  const val = raw[rowStart + x];
+                  const a = x >= bpp ? unfilt[dstStart + x - bpp] : 0;
+                  const b = y > 0 ? unfilt[dstStart - stride + x] : 0;
+                  const c = (x >= bpp && y > 0) ? unfilt[dstStart - stride + x - bpp] : 0;
+
+                  let recon = val;
+                  if (fType === 1) recon = (val + a) & 0xff;
+                  else if (fType === 2) recon = (val + b) & 0xff;
+                  else if (fType === 3) recon = (val + ((a + b) >> 1)) & 0xff;
+                  else if (fType === 4) {
+                    const p = a + b - c;
+                    const pa = Math.abs(p - a), pb = Math.abs(p - b), pc = Math.abs(p - c);
+                    const pr = (pa <= pb && pa <= pc) ? a : (pb <= pc ? b : c);
+                    recon = (val + pr) & 0xff;
+                  }
+                  unfilt[dstStart + x] = recon;
+                }
+              }
+
+              // Convertir a RGBA8888
+              const rgba = Buffer.alloc(width * height * 4);
+              for (let i = 0; i < width * height; i++) {
+                const s = i * bpp;
+                const d = i * 4;
+                if (colorType === 6) {
+                  rgba[d] = unfilt[s]; rgba[d + 1] = unfilt[s + 1]; rgba[d + 2] = unfilt[s + 2]; rgba[d + 3] = unfilt[s + 3];
+                } else if (colorType === 2) {
+                  rgba[d] = unfilt[s]; rgba[d + 1] = unfilt[s + 1]; rgba[d + 2] = unfilt[s + 2]; rgba[d + 3] = 255;
+                } else if (colorType === 3 && palette) {
+                  const idx = unfilt[s];
+                  rgba[d] = palette[idx * 3] || 0;
+                  rgba[d + 1] = palette[idx * 3 + 1] || 0;
+                  rgba[d + 2] = palette[idx * 3 + 2] || 0;
+                  rgba[d + 3] = (trns && idx < trns.length) ? trns[idx] : 255;
+                } else if (colorType === 4) {
+                  rgba[d] = rgba[d + 1] = rgba[d + 2] = unfilt[s]; rgba[d + 3] = unfilt[s + 1];
+                } else {
+                  rgba[d] = rgba[d + 1] = rgba[d + 2] = unfilt[s]; rgba[d + 3] = 255;
+                }
+              }
+
+              // Escalar por vecino más cercano (cero suavizado)
+              const nw = width * factor;
+              const nh = height * factor;
+              const nStride = nw * 4;
+              const outRaw = Buffer.alloc(nh * (nStride + 1));
+
+              for (let y = 0; y < nh; y++) {
+                const sy = Math.floor(y / factor);
+                const outRow = y * (nStride + 1);
+                outRaw[outRow] = 0; // Filter None
+                for (let x = 0; x < nw; x++) {
+                  const sx = Math.floor(x / factor);
+                  const srcOff = (sy * width + sx) * 4;
+                  const dstOff = outRow + 1 + x * 4;
+                  outRaw[dstOff] = rgba[srcOff];
+                  outRaw[dstOff + 1] = rgba[srcOff + 1];
+                  outRaw[dstOff + 2] = rgba[srcOff + 2];
+                  outRaw[dstOff + 3] = rgba[srcOff + 3];
+                }
+              }
+
+              const ihdr = Buffer.alloc(13);
+              ihdr.writeUInt32BE(nw, 0);
+              ihdr.writeUInt32BE(nh, 4);
+              ihdr[8] = 8; // 8-bit
+              ihdr[9] = 6; // RGBA
+
+              const compressed = zlib.deflateSync(outRaw, { level: 3 });
+              return {
+                png: Buffer.concat([
+                  Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+                  pngChunk("IHDR", ihdr),
+                  pngChunk("IDAT", compressed),
+                  pngChunk("IEND", Buffer.alloc(0))
+                ]),
+                isModern: height >= 64
+              };
+            } catch (e) {
+              return null;
+            }
+          }
+
+          // =========================================================================
+          // PROTOCOLO NATIVO MINECRAFT (SLP DIRECTO)
+          // =========================================================================
           function escribirVarInt(valor) {
             const bytes = [];
             let v = valor >>> 0;
@@ -189,23 +347,20 @@ jobs:
             });
           }
 
-          // Consulta directa a Mojang Session Server (0 caché)
           async function obtenerSkinMojangDirecta(nombre, anonimo = false) {
             const jugador = anonimo ? "MHF_Steve" : nombre;
             try {
-              // 1. Nick -> UUID oficial
               const resProfile = await fetch(
                 `https://api.mojang.com/users/profiles/minecraft/${encodeURIComponent(jugador)}`,
-                { headers: { "User-Agent": "DeltaZoneHUD/10.0" } }
+                { headers: { "User-Agent": "DeltaZoneHUD/10.5" } }
               );
               if (!resProfile.ok) throw new Error("Perfil no encontrado");
               const profileData = await resProfile.json();
               if (!profileData.id) throw new Error("Sin UUID");
 
-              // 2. UUID -> Textura actual en Session Server (sin firma ni caché CDN)
               const resSession = await fetch(
                 `https://sessionserver.mojang.com/session/minecraft/profile/${profileData.id}`,
-                { headers: { "User-Agent": "DeltaZoneHUD/10.0", "Cache-Control": "no-cache" } }
+                { headers: { "User-Agent": "DeltaZoneHUD/10.5", "Cache-Control": "no-cache" } }
               );
               if (!resSession.ok) throw new Error("Sin sesión");
               const sessionData = await resSession.json();
@@ -217,16 +372,23 @@ jobs:
               const isSlim = decoded?.textures?.SKIN?.metadata?.model === "slim";
               if (!skinUrl) throw new Error("Sin URL de skin");
 
-              // 3. Descargar PNG oficial de textures.minecraft.net
               const resPng = await fetch(skinUrl, {
-                headers: { "User-Agent": "DeltaZoneHUD/10.0" }
+                headers: { "User-Agent": "DeltaZoneHUD/10.5" }
               });
               if (!resPng.ok) throw new Error("Fallo descargando PNG");
               const buf = Buffer.from(await resPng.arrayBuffer());
 
-              // Detectar si es skin moderna 64x64 o clásica 64x32 leyendo el header IHDR del PNG
-              const altoPng = buf.length >= 24 ? buf.readUInt32BE(20) : 64;
+              // Pre-escalar x16 con Nearest-Neighbor para que Resvg nunca la desenfoque
+              const escalada = escalarPngNearestNeighbor(buf, 16);
+              if (escalada) {
+                return {
+                  dataUri: `data:image/png;base64,${escalada.png.toString("base64")}`,
+                  isSlim,
+                  isModern: escalada.isModern
+                };
+              }
 
+              const altoPng = buf.length >= 24 ? buf.readUInt32BE(20) : 64;
               return {
                 dataUri: `data:image/png;base64,${buf.toString("base64")}`,
                 isSlim,
@@ -240,7 +402,6 @@ jobs:
             }
           }
 
-          // Renderiza la cabeza 2D con segunda capa (sombrero/casco) directamente desde la textura de Mojang
           function renderizarCabezaSVG(skinObj, x, y, size, clipId) {
             if (!skinObj) {
               return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${size}" height="${size}" rx="5" fill="#232936" />`;
@@ -248,7 +409,6 @@ jobs:
             const escala = size / 8;
             const imgW = 64 * escala;
             const imgH = (skinObj.isModern ? 64 : 32) * escala;
-            // Cara base en UV (8,8) | Segunda capa en UV (40,8)
             const baseX = x - 8 * escala;
             const baseY = y - 8 * escala;
             const hatX = x - 40 * escala;
@@ -261,26 +421,23 @@ jobs:
                 </clipPath>
               </defs>
               <g clip-path="url(#${clipId})">
-                <image href="${skinObj.dataUri}" x="${baseX.toFixed(2)}" y="${baseY.toFixed(2)}" width="${imgW.toFixed(2)}" height="${imgH.toFixed(2)}" image-rendering="pixelated" />
-                <image href="${skinObj.dataUri}" x="${hatX.toFixed(2)}" y="${hatY.toFixed(2)}" width="${imgW.toFixed(2)}" height="${imgH.toFixed(2)}" image-rendering="pixelated" />
+                <image href="${skinObj.dataUri}" x="${baseX.toFixed(2)}" y="${baseY.toFixed(2)}" width="${imgW.toFixed(2)}" height="${imgH.toFixed(2)}" />
+                <image href="${skinObj.dataUri}" x="${hatX.toFixed(2)}" y="${hatY.toFixed(2)}" width="${imgW.toFixed(2)}" height="${imgH.toFixed(2)}" />
               </g>
             `;
           }
 
-          // Renderiza el personaje completo (frente + segunda capa de ropa) desde la textura oficial de Mojang
           function renderizarCuerpoSVG(skinObj, cx, yTop, alturaTotal, prefixId) {
             if (!skinObj) {
               const w = alturaTotal * 0.5;
               return `<rect x="${(cx - w / 2).toFixed(1)}" y="${yTop.toFixed(1)}" width="${w.toFixed(1)}" height="${alturaTotal.toFixed(1)}" rx="6" fill="#232936" />`;
             }
 
-            // Proporción Minecraft: 32 píxeles de alto total (cabeza 8 + torso 12 + piernas 12)
             const px = alturaTotal / 32;
             const imgW = 64 * px;
             const imgH = (skinObj.isModern ? 64 : 32) * px;
             const armW = (skinObj.isSlim ? 3 : 4) * px;
 
-            // Coordenadas destino en pantalla
             const headX = cx - 4 * px, headY = yTop, headW = 8 * px, headH = 8 * px;
             const bodyX = cx - 4 * px, bodyY = yTop + 8 * px, bodyW = 8 * px, bodyH = 12 * px;
             const rArmX = cx - 4 * px - armW, rArmY = yTop + 8 * px, rArmH = 12 * px;
@@ -294,23 +451,20 @@ jobs:
               const iy = dy - v * px;
               return `
                 <clipPath id="${cid}"><rect x="${dx.toFixed(2)}" y="${dy.toFixed(2)}" width="${dw.toFixed(2)}" height="${dh.toFixed(2)}" /></clipPath>
-                <image href="${skinObj.dataUri}" x="${ix.toFixed(2)}" y="${iy.toFixed(2)}" width="${imgW.toFixed(2)}" height="${imgH.toFixed(2)}" clip-path="url(#${cid})" image-rendering="pixelated" />
+                <image href="${skinObj.dataUri}" x="${ix.toFixed(2)}" y="${iy.toFixed(2)}" width="${imgW.toFixed(2)}" height="${imgH.toFixed(2)}" clip-path="url(#${cid})" />
               `;
             }
 
             let piezas = "";
-            // Capa base (piel/base)
             piezas += pieza(headX, headY, headW, headH, 8, 8, "hb");
             piezas += pieza(bodyX, bodyY, bodyW, bodyH, 20, 20, "bb");
             piezas += pieza(rArmX, rArmY, armW, rArmH, 44, 20, "rab");
             piezas += pieza(rLegX, rLegY, legW, legH, 4, 20, "rlb");
 
             if (skinObj.isModern) {
-              // Brazos y piernas izquierdas independientes + segundas capas (ropa/armadura)
               piezas += pieza(lArmX, lArmY, armW, lArmH, 36, 52, "lab");
               piezas += pieza(lLegX, lLegY, legW, legH, 20, 52, "llb");
 
-              // Segunda capa (Overlay)
               piezas += pieza(headX, headY, headW, headH, 40, 8, "ho");
               piezas += pieza(bodyX, bodyY, bodyW, bodyH, 20, 36, "bo");
               piezas += pieza(rArmX, rArmY, armW, rArmH, 44, 36, "rao");
@@ -318,7 +472,6 @@ jobs:
               piezas += pieza(rLegX, rLegY, legW, legH, 4, 36, "rlo");
               piezas += pieza(lLegX, lLegY, legW, legH, 4, 52, "llo");
             } else {
-              // Skin clásica 64x32 (espejo para extremidades izquierdas + casco)
               piezas += pieza(lArmX, lArmY, armW, lArmH, 44, 20, "lab");
               piezas += pieza(lLegX, lLegY, legW, legH, 4, 20, "llb");
               piezas += pieza(headX, headY, headW, headH, 40, 8, "ho");
@@ -571,7 +724,6 @@ jobs:
 
             const recientesMostrar = historial.recientes.slice(0, 4);
 
-            // Descargar texturas oficiales directo desde Mojang (0 caché)
             const nombresUnicos = new Set();
             slotsVisibles.forEach(j => { if (!j.anonimo) nombresUnicos.add(j.nombre); });
             if (vistaRender === "panel") {
@@ -847,7 +999,6 @@ jobs:
               `;
             }
 
-            // 10 bloques de capacidad en SOBREVIVIENTES
             const bloquesTotal = 10;
             const bloquesLlenos = max > 0 ? Math.min(bloquesTotal, Math.round((online / max) * bloquesTotal)) : 0;
             let svgBloques = "";
@@ -859,7 +1010,6 @@ jobs:
               `;
             }
 
-            // 5 barras de señal en SEÑAL DE RED
             let svgBarrasPing = "";
             for (let s = 0; s < 5; s++) {
               const sx = 842 + s * 8;
@@ -895,11 +1045,9 @@ jobs:
                 </style>
               </defs>
 
-              <!-- Fondo con cuadrícula táctica -->
               <rect width="${anchoSVG}" height="${altoSVG}" fill="url(#bgGrad)"/>
               <rect width="${anchoSVG}" height="${altoSVG}" fill="url(#gridPattern)"/>
 
-              <!-- HEADER IZQUIERDO: Emblema DELTA ZONE + Estado -->
               <g transform="translate(20, ${yHeader + 22})">
                 <polygon points="0,-13 12,9 -12,9" fill="none" stroke="#ef4444" stroke-width="2" stroke-linejoin="round"/>
                 <circle cx="0" cy="1" r="4" fill="none" stroke="#ef4444" stroke-width="1.5"/>
@@ -912,7 +1060,6 @@ jobs:
               <circle cx="19" cy="${yHeader + 60}" r="11" fill="${colorAcento}" opacity="0.22"/>
               <text x="36" y="${yHeader + 70}" fill="#ffffff" font-size="29" font-weight="800" letter-spacing="0.4">${esc(estadoTexto)}</text>
 
-              <!-- TARJETA SUPERIOR 1: SOBREVIVIENTES (x=404, w=258) -->
               ${panelTactico(404, yHeader, 258, 81)}
               <g transform="translate(424, ${yHeader + 19})" stroke="#8b95a5" stroke-width="1.5" fill="none">
                 <circle cx="-2" cy="-2" r="3"/>
@@ -925,7 +1072,6 @@ jobs:
               <text x="646" y="${yHeader + 53}" fill="#64748b" font-size="11.5" font-weight="700" text-anchor="end">CAPACIDAD</text>
               ${svgBloques}
 
-              <!-- TARJETA SUPERIOR 2: SEÑAL DE RED (x=668, w=230) -->
               ${panelTactico(668, yHeader, 230, 81)}
               <g transform="translate(684, ${yHeader + 24})" fill="#22c55e">
                 <rect x="0" y="-4" width="2" height="4"/>
@@ -939,7 +1085,6 @@ jobs:
               <text x="732" y="${yHeader + 71}" fill="#64748b" font-size="10.5" font-weight="700">LATENCIA</text>
               ${svgBarrasPing}
 
-              <!-- CUERPO INFERIOR INTERCALADO -->
               ${svgCuerpoPrincipal}
             </svg>`;
 
@@ -969,5 +1114,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add historial.json
-          git diff --staged --quiet || git commit -m "Consultar skins directamente a Mojang Session Server sin caché [skip ci]"
+          git diff --staged --quiet || git commit -m "Pre-escalar texturas Mojang x16 Nearest-Neighbor para nitidez pixel-perfect [skip ci]"
           git push
