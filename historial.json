@@ -18,17 +18,18 @@
     "FarenAmuch": 3424545,
     "HarielXD": 2632622
   },
-  "activos": {
-    "EthanMiller": {
-      "inicio": 1797113349478,
-      "ultimaVez": 1797121998111
-    },
-    "tyronmtz": {
-      "inicio": 1797118334266,
-      "ultimaVez": 1797121998111
-    }
-  },
+  "activos": {},
   "recientes": [
+    {
+      "nombre": "tyronmtz",
+      "salio": 1797122052006,
+      "duracionMs": 3717740
+    },
+    {
+      "nombre": "EthanMiller",
+      "salio": 1797122052006,
+      "duracionMs": 8702528
+    },
     {
       "nombre": "DoubleDdan",
       "salio": 1797067161157,
@@ -43,11 +44,6 @@
       "nombre": "Abi_Avellana",
       "salio": 1797064876213,
       "duracionMs": 16745809
-    },
-    {
-      "nombre": "defust",
-      "salio": 1797056654064,
-      "duracionMs": 12298819
     }
   ]
 }
