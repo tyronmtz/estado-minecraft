@@ -3,51 +3,51 @@
   "desdeCuando": 1797100149653,
   "alertaId": null,
   "alertaTipo": null,
-  "vistaActual": "panel",
+  "vistaActual": "skins",
   "semanaInicio": 1796623200000,
   "tiempoSemanal": {
-    "EthanMiller": 81237488,
-    "Abi_Avellana": 63620690,
-    "pato1234": 31878196,
-    "tyronmtz": 24179103,
+    "EthanMiller": 81297648,
+    "Abi_Avellana": 63680850,
+    "pato1234": 31938356,
+    "tyronmtz": 24239263,
     "Ceramochis": 31430947,
-    "V4SITO": 7313563,
+    "V4SITO": 7373723,
     "defust": 12745412,
     "Josias1224": 1272947,
     "DoubleDdan": 29071305,
     "FarenAmuch": 5638733,
     "HarielXD": 8989525,
-    "Devilxy": 8155568,
-    "Mikey9082": 4675118
+    "Devilxy": 8215728,
+    "Mikey9082": 4735278
   },
   "activos": {
     "EthanMiller": {
       "inicio": 1797130090465,
-      "ultimaVez": 1797140290350
+      "ultimaVez": 1797140350510
     },
     "Abi_Avellana": {
       "inicio": 1797132788386,
-      "ultimaVez": 1797140290350
+      "ultimaVez": 1797140350510
     },
     "Devilxy": {
       "inicio": 1797133570746,
-      "ultimaVez": 1797140290350
+      "ultimaVez": 1797140350510
     },
     "Mikey9082": {
       "inicio": 1797135615232,
-      "ultimaVez": 1797140290350
+      "ultimaVez": 1797140350510
     },
     "V4SITO": {
       "inicio": 1797137651166,
-      "ultimaVez": 1797140290350
+      "ultimaVez": 1797140350510
     },
     "tyronmtz": {
       "inicio": 1797139275513,
-      "ultimaVez": 1797140290350
+      "ultimaVez": 1797140350510
     },
     "pato1234": {
       "inicio": 1797139511643,
-      "ultimaVez": 1797140290350
+      "ultimaVez": 1797140350510
     }
   },
   "recientes": [
