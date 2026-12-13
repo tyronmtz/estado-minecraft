@@ -3,63 +3,62 @@
   "desdeCuando": 1797100149653,
   "alertaId": null,
   "alertaTipo": null,
-  "vistaActual": "skins",
+  "vistaActual": "panel",
   "semanaInicio": 1796623200000,
   "tiempoSemanal": {
-    "EthanMiller": 78904632,
-    "Abi_Avellana": 61287834,
-    "pato1234": 29897802,
-    "tyronmtz": 22629828,
+    "EthanMiller": 78968605,
+    "Abi_Avellana": 61351807,
+    "pato1234": 29961775,
+    "tyronmtz": 22693801,
     "Ceramochis": 29515558,
-    "V4SITO": 4980707,
+    "V4SITO": 5044680,
     "defust": 12745412,
     "Josias1224": 1272947,
     "DoubleDdan": 29071305,
     "FarenAmuch": 5343247,
-    "HarielXD": 8272474,
-    "Devilxy": 5822712,
-    "Mikey9082": 2342262
+    "HarielXD": 8336447,
+    "Devilxy": 5886685,
+    "Mikey9082": 2406235
   },
   "activos": {
     "tyronmtz": {
       "inicio": 1797126434756,
-      "ultimaVez": 1797137957494
+      "ultimaVez": 1797138021467
     },
     "EthanMiller": {
       "inicio": 1797130090465,
-      "ultimaVez": 1797137957494
+      "ultimaVez": 1797138021467
     },
     "Abi_Avellana": {
       "inicio": 1797132788386,
-      "ultimaVez": 1797137957494
+      "ultimaVez": 1797138021467
     },
     "Devilxy": {
       "inicio": 1797133570746,
-      "ultimaVez": 1797137957494
+      "ultimaVez": 1797138021467
     },
     "HarielXD": {
       "inicio": 1797135314539,
-      "ultimaVez": 1797137957494
+      "ultimaVez": 1797138021467
     },
     "Mikey9082": {
       "inicio": 1797135615232,
-      "ultimaVez": 1797137957494
+      "ultimaVez": 1797138021467
     },
     "pato1234": {
       "inicio": 1797136330811,
-      "ultimaVez": 1797137957494
+      "ultimaVez": 1797138021467
     },
     "V4SITO": {
       "inicio": 1797137651166,
-      "ultimaVez": 1797137957494
+      "ultimaVez": 1797138021467
+    },
+    "Ceramochis": {
+      "inicio": 1797138021467,
+      "ultimaVez": 1797138021467
     }
   },
   "recientes": [
-    {
-      "nombre": "Ceramochis",
-      "salio": 1797137059846,
-      "duracionMs": 1745307
-    },
     {
       "nombre": "FarenAmuch",
       "salio": 1797134420733,
