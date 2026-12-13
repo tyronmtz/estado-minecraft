@@ -3,55 +3,59 @@
   "desdeCuando": 1797100149653,
   "alertaId": null,
   "alertaTipo": null,
-  "vistaActual": "skins",
+  "vistaActual": "panel",
   "semanaInicio": 1796623200000,
   "tiempoSemanal": {
-    "EthanMiller": 83582679,
-    "Abi_Avellana": 66091474,
-    "pato1234": 34348980,
+    "EthanMiller": 83643864,
+    "Abi_Avellana": 66152659,
+    "pato1234": 34410165,
     "tyronmtz": 25801725,
-    "Ceramochis": 33184263,
-    "V4SITO": 9784347,
+    "Ceramochis": 33245448,
+    "V4SITO": 9845532,
     "defust": 12745412,
-    "Josias1224": 2782816,
+    "Josias1224": 2844001,
     "DoubleDdan": 29071305,
     "FarenAmuch": 5638733,
     "HarielXD": 8989525,
-    "Devilxy": 10626352,
-    "Mikey9082": 7145902
+    "Devilxy": 10687537,
+    "Mikey9082": 7207087
   },
   "activos": {
     "Abi_Avellana": {
       "inicio": 1797132788386,
-      "ultimaVez": 1797142761134
+      "ultimaVez": 1797142822319
     },
     "Devilxy": {
       "inicio": 1797133570746,
-      "ultimaVez": 1797142761134
+      "ultimaVez": 1797142822319
     },
     "Mikey9082": {
       "inicio": 1797135615232,
-      "ultimaVez": 1797142761134
+      "ultimaVez": 1797142822319
     },
     "V4SITO": {
       "inicio": 1797137651166,
-      "ultimaVez": 1797142761134
+      "ultimaVez": 1797142822319
     },
     "pato1234": {
       "inicio": 1797139511643,
-      "ultimaVez": 1797142761134
+      "ultimaVez": 1797142822319
     },
     "Josias1224": {
       "inicio": 1797141251265,
-      "ultimaVez": 1797142761134
+      "ultimaVez": 1797142822319
     },
     "EthanMiller": {
       "inicio": 1797142217401,
-      "ultimaVez": 1797142761134
+      "ultimaVez": 1797142822319
     },
     "Ceramochis": {
       "inicio": 1797142449740,
-      "ultimaVez": 1797142761134
+      "ultimaVez": 1797142822319
+    },
+    "FarenAmuch": {
+      "inicio": 1797142822319,
+      "ultimaVez": 1797142822319
     }
   },
   "recientes": [
@@ -64,11 +68,6 @@
       "nombre": "HarielXD",
       "salio": 1797138731085,
       "duracionMs": 3416546
-    },
-    {
-      "nombre": "FarenAmuch",
-      "salio": 1797138491932,
-      "duracionMs": 358174
     },
     {
       "nombre": "DoubleDdan",
