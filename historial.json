@@ -3,63 +3,63 @@
   "desdeCuando": 1797100149653,
   "alertaId": null,
   "alertaTipo": null,
-  "vistaActual": "skins",
+  "vistaActual": "panel",
   "semanaInicio": 1796623200000,
   "tiempoSemanal": {
-    "EthanMiller": 79139765,
-    "Abi_Avellana": 61522967,
-    "pato1234": 30020644,
-    "tyronmtz": 22864961,
-    "Ceramochis": 29686718,
-    "V4SITO": 5215840,
+    "EthanMiller": 79197467,
+    "Abi_Avellana": 61580669,
+    "pato1234": 30078346,
+    "tyronmtz": 22922663,
+    "Ceramochis": 29744420,
+    "V4SITO": 5273542,
     "defust": 12745412,
     "Josias1224": 1272947,
     "DoubleDdan": 29071305,
-    "FarenAmuch": 5402116,
-    "HarielXD": 8507607,
-    "Devilxy": 6057845,
-    "Mikey9082": 2577395
+    "FarenAmuch": 5459818,
+    "HarielXD": 8565309,
+    "Devilxy": 6115547,
+    "Mikey9082": 2635097
   },
   "activos": {
     "tyronmtz": {
       "inicio": 1797126434756,
-      "ultimaVez": 1797138192627
+      "ultimaVez": 1797138250329
     },
     "EthanMiller": {
       "inicio": 1797130090465,
-      "ultimaVez": 1797138192627
+      "ultimaVez": 1797138250329
     },
     "Abi_Avellana": {
       "inicio": 1797132788386,
-      "ultimaVez": 1797138192627
+      "ultimaVez": 1797138250329
     },
     "Devilxy": {
       "inicio": 1797133570746,
-      "ultimaVez": 1797138192627
+      "ultimaVez": 1797138250329
     },
     "HarielXD": {
       "inicio": 1797135314539,
-      "ultimaVez": 1797138192627
+      "ultimaVez": 1797138250329
     },
     "Mikey9082": {
       "inicio": 1797135615232,
-      "ultimaVez": 1797138192627
+      "ultimaVez": 1797138250329
     },
     "V4SITO": {
       "inicio": 1797137651166,
-      "ultimaVez": 1797138192627
+      "ultimaVez": 1797138250329
     },
     "Ceramochis": {
       "inicio": 1797138021467,
-      "ultimaVez": 1797138192627
+      "ultimaVez": 1797138250329
     },
     "FarenAmuch": {
       "inicio": 1797138133758,
-      "ultimaVez": 1797138192627
+      "ultimaVez": 1797138250329
     },
     "pato1234": {
       "inicio": 1797138133758,
-      "ultimaVez": 1797138192627
+      "ultimaVez": 1797138250329
     }
   },
   "recientes": [
