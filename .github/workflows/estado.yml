@@ -18,7 +18,7 @@ jobs:
       - name: Instalar renderizador ligero de imagen
         run: npm install --no-save @resvg/resvg-js
 
-      - name: Telemetría directa, renderizado HUD y actualización de panel
+      - name: Telemetría directa, skins Mojang en tiempo real y renderizado HUD
         env:
           WEBHOOK_URL: ${{ secrets.WEBHOOK_URL }}
           MESSAGE_ID: ${{ secrets.MESSAGE_ID }}
@@ -66,7 +66,6 @@ jobs:
             return lunes.getTime();
           }
 
-          // Codificador y decodificador VarInt para protocolo nativo de Minecraft (SLP)
           function escribirVarInt(valor) {
             const bytes = [];
             let v = valor >>> 0;
@@ -99,7 +98,6 @@ jobs:
             return Buffer.concat([longitudBuf, idBuf, datosBuffer]);
           }
 
-          // Consulta directa en tiempo real al servidor Minecraft (sin caché externa)
           function consultarMinecraftDirecto(host, port, timeout = 4500) {
             return new Promise((resolve) => {
               const socket = new net.Socket();
@@ -118,7 +116,6 @@ jobs:
               socket.setTimeout(timeout);
 
               socket.on("connect", () => {
-                // 1. Handshake (Packet ID 0x00, Protocol 763 = 1.20.1, Next state = 1 Status)
                 const hostBuf = Buffer.from(host, "utf8");
                 const portBuf = Buffer.alloc(2);
                 portBuf.writeUInt16BE(Number(port), 0);
@@ -131,10 +128,7 @@ jobs:
                   escribirVarInt(1)
                 ]);
 
-                // 2. Status Request (Packet ID 0x00 vacío)
                 const statusRequest = empaquetar(0x00, Buffer.alloc(0));
-
-                // 3. Ping Request (Packet ID 0x01 + timestamp 8 bytes)
                 const pingPayload = Buffer.alloc(8);
                 pingPayload.writeBigInt64BE(BigInt(Date.now()), 0);
                 const pingRequest = empaquetar(0x01, pingPayload);
@@ -185,9 +179,7 @@ jobs:
                       players: statusJson.players || { online: 0, max: 20, sample: [] }
                     });
                   }
-                } catch (e) {
-                  // Esperar más bytes si el paquete JSON está fragmentado
-                }
+                } catch (e) {}
               });
 
               socket.on("timeout", () => finalizar({ online: false, pingMs: null, players: null }));
@@ -197,51 +189,142 @@ jobs:
             });
           }
 
-          async function descargarImagenBase64(url) {
+          // Consulta directa a Mojang Session Server (0 caché)
+          async function obtenerSkinMojangDirecta(nombre, anonimo = false) {
+            const jugador = anonimo ? "MHF_Steve" : nombre;
             try {
-              const res = await fetch(url, {
-                headers: {
-                  "User-Agent": "Mozilla/5.0 (compatible; DeltaZoneHUD/9.1)",
-                  "Accept": "image/png,image/*;q=0.9,*/*;q=0.8"
-                }
+              // 1. Nick -> UUID oficial
+              const resProfile = await fetch(
+                `https://api.mojang.com/users/profiles/minecraft/${encodeURIComponent(jugador)}`,
+                { headers: { "User-Agent": "DeltaZoneHUD/10.0" } }
+              );
+              if (!resProfile.ok) throw new Error("Perfil no encontrado");
+              const profileData = await resProfile.json();
+              if (!profileData.id) throw new Error("Sin UUID");
+
+              // 2. UUID -> Textura actual en Session Server (sin firma ni caché CDN)
+              const resSession = await fetch(
+                `https://sessionserver.mojang.com/session/minecraft/profile/${profileData.id}`,
+                { headers: { "User-Agent": "DeltaZoneHUD/10.0", "Cache-Control": "no-cache" } }
+              );
+              if (!resSession.ok) throw new Error("Sin sesión");
+              const sessionData = await resSession.json();
+              const propTextures = (sessionData.properties || []).find(p => p.name === "textures");
+              if (!propTextures) throw new Error("Sin propiedad textures");
+
+              const decoded = JSON.parse(Buffer.from(propTextures.value, "base64").toString("utf8"));
+              const skinUrl = decoded?.textures?.SKIN?.url;
+              const isSlim = decoded?.textures?.SKIN?.metadata?.model === "slim";
+              if (!skinUrl) throw new Error("Sin URL de skin");
+
+              // 3. Descargar PNG oficial de textures.minecraft.net
+              const resPng = await fetch(skinUrl, {
+                headers: { "User-Agent": "DeltaZoneHUD/10.0" }
               });
-              if (!res.ok) return null;
-              const mime = res.headers.get("content-type") || "image/png";
-              if (!mime.startsWith("image/")) return null;
-              const buf = Buffer.from(await res.arrayBuffer());
-              if (buf.length < 50) return null;
-              return `data:${mime};base64,${buf.toString("base64")}`;
+              if (!resPng.ok) throw new Error("Fallo descargando PNG");
+              const buf = Buffer.from(await resPng.arrayBuffer());
+
+              // Detectar si es skin moderna 64x64 o clásica 64x32 leyendo el header IHDR del PNG
+              const altoPng = buf.length >= 24 ? buf.readUInt32BE(20) : 64;
+
+              return {
+                dataUri: `data:image/png;base64,${buf.toString("base64")}`,
+                isSlim,
+                isModern: altoPng >= 64
+              };
             } catch (e) {
+              if (!anonimo && jugador !== "MHF_Steve") {
+                return obtenerSkinMojangDirecta("MHF_Steve", true);
+              }
               return null;
             }
           }
 
-          async function descargarAvatarBase64(nombre, anonimo) {
-            const jugador = anonimo ? "MHF_Steve" : encodeURIComponent(nombre);
-            const fuentes = [
-              `https://minotar.net/helm/${jugador}/64.png`,
-              `https://mc-heads.net/avatar/${jugador}/64`,
-              "https://minotar.net/helm/MHF_Steve/64.png"
-            ];
-            for (const url of fuentes) {
-              const img = await descargarImagenBase64(url);
-              if (img) return img;
+          // Renderiza la cabeza 2D con segunda capa (sombrero/casco) directamente desde la textura de Mojang
+          function renderizarCabezaSVG(skinObj, x, y, size, clipId) {
+            if (!skinObj) {
+              return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${size}" height="${size}" rx="5" fill="#232936" />`;
             }
-            return null;
+            const escala = size / 8;
+            const imgW = 64 * escala;
+            const imgH = (skinObj.isModern ? 64 : 32) * escala;
+            // Cara base en UV (8,8) | Segunda capa en UV (40,8)
+            const baseX = x - 8 * escala;
+            const baseY = y - 8 * escala;
+            const hatX = x - 40 * escala;
+            const hatY = y - 8 * escala;
+
+            return `
+              <defs>
+                <clipPath id="${clipId}">
+                  <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${size}" height="${size}" rx="4" />
+                </clipPath>
+              </defs>
+              <g clip-path="url(#${clipId})">
+                <image href="${skinObj.dataUri}" x="${baseX.toFixed(2)}" y="${baseY.toFixed(2)}" width="${imgW.toFixed(2)}" height="${imgH.toFixed(2)}" image-rendering="pixelated" />
+                <image href="${skinObj.dataUri}" x="${hatX.toFixed(2)}" y="${hatY.toFixed(2)}" width="${imgW.toFixed(2)}" height="${imgH.toFixed(2)}" image-rendering="pixelated" />
+              </g>
+            `;
           }
 
-          async function descargarCuerpoBase64(nombre, anonimo) {
-            const jugador = anonimo ? "MHF_Steve" : encodeURIComponent(nombre);
-            const fuentes = [
-              `https://mc-heads.net/body/${jugador}/220`,
-              `https://minotar.net/armor/body/${jugador}/220.png`,
-              "https://mc-heads.net/body/MHF_Steve/220"
-            ];
-            for (const url of fuentes) {
-              const img = await descargarImagenBase64(url);
-              if (img) return img;
+          // Renderiza el personaje completo (frente + segunda capa de ropa) desde la textura oficial de Mojang
+          function renderizarCuerpoSVG(skinObj, cx, yTop, alturaTotal, prefixId) {
+            if (!skinObj) {
+              const w = alturaTotal * 0.5;
+              return `<rect x="${(cx - w / 2).toFixed(1)}" y="${yTop.toFixed(1)}" width="${w.toFixed(1)}" height="${alturaTotal.toFixed(1)}" rx="6" fill="#232936" />`;
             }
-            return null;
+
+            // Proporción Minecraft: 32 píxeles de alto total (cabeza 8 + torso 12 + piernas 12)
+            const px = alturaTotal / 32;
+            const imgW = 64 * px;
+            const imgH = (skinObj.isModern ? 64 : 32) * px;
+            const armW = (skinObj.isSlim ? 3 : 4) * px;
+
+            // Coordenadas destino en pantalla
+            const headX = cx - 4 * px, headY = yTop, headW = 8 * px, headH = 8 * px;
+            const bodyX = cx - 4 * px, bodyY = yTop + 8 * px, bodyW = 8 * px, bodyH = 12 * px;
+            const rArmX = cx - 4 * px - armW, rArmY = yTop + 8 * px, rArmH = 12 * px;
+            const lArmX = cx + 4 * px, lArmY = yTop + 8 * px, lArmH = 12 * px;
+            const rLegX = cx - 4 * px, rLegY = yTop + 20 * px, legW = 4 * px, legH = 12 * px;
+            const lLegX = cx, lLegY = yTop + 20 * px;
+
+            function pieza(dx, dy, dw, dh, u, v, idSuffix) {
+              const cid = `${prefixId}_${idSuffix}`;
+              const ix = dx - u * px;
+              const iy = dy - v * px;
+              return `
+                <clipPath id="${cid}"><rect x="${dx.toFixed(2)}" y="${dy.toFixed(2)}" width="${dw.toFixed(2)}" height="${dh.toFixed(2)}" /></clipPath>
+                <image href="${skinObj.dataUri}" x="${ix.toFixed(2)}" y="${iy.toFixed(2)}" width="${imgW.toFixed(2)}" height="${imgH.toFixed(2)}" clip-path="url(#${cid})" image-rendering="pixelated" />
+              `;
+            }
+
+            let piezas = "";
+            // Capa base (piel/base)
+            piezas += pieza(headX, headY, headW, headH, 8, 8, "hb");
+            piezas += pieza(bodyX, bodyY, bodyW, bodyH, 20, 20, "bb");
+            piezas += pieza(rArmX, rArmY, armW, rArmH, 44, 20, "rab");
+            piezas += pieza(rLegX, rLegY, legW, legH, 4, 20, "rlb");
+
+            if (skinObj.isModern) {
+              // Brazos y piernas izquierdas independientes + segundas capas (ropa/armadura)
+              piezas += pieza(lArmX, lArmY, armW, lArmH, 36, 52, "lab");
+              piezas += pieza(lLegX, lLegY, legW, legH, 20, 52, "llb");
+
+              // Segunda capa (Overlay)
+              piezas += pieza(headX, headY, headW, headH, 40, 8, "ho");
+              piezas += pieza(bodyX, bodyY, bodyW, bodyH, 20, 36, "bo");
+              piezas += pieza(rArmX, rArmY, armW, rArmH, 44, 36, "rao");
+              piezas += pieza(lArmX, lArmY, armW, lArmH, 52, 52, "lao");
+              piezas += pieza(rLegX, rLegY, legW, legH, 4, 36, "rlo");
+              piezas += pieza(lLegX, lLegY, legW, legH, 4, 52, "llo");
+            } else {
+              // Skin clásica 64x32 (espejo para extremidades izquierdas + casco)
+              piezas += pieza(lArmX, lArmY, armW, lArmH, 44, 20, "lab");
+              piezas += pieza(lLegX, lLegY, legW, legH, 4, 20, "llb");
+              piezas += pieza(headX, headY, headW, headH, 40, 8, "ho");
+            }
+
+            return `<g>${piezas}</g>`;
           }
 
           function panelTactico(x, y, w, h, fill = "#12151c", stroke = "#232936") {
@@ -296,7 +379,6 @@ jobs:
               historial.tiempoSemanal = {};
             }
 
-            // Consulta directa SLP en tiempo real (sin caché de API externa)
             const estadoDirecto = await consultarMinecraftDirecto(
               process.env.SERVER_HOST,
               process.env.SERVER_PORT
@@ -305,7 +387,6 @@ jobs:
             const estaOnline = estadoDirecto.online;
             const pingMs = estadoDirecto.pingMs;
 
-            // Gestión de alertas persistentes para apagado y temporales para encendido
             if (estaOnline) {
               if (historial.alertaId) {
                 try {
@@ -427,7 +508,6 @@ jobs:
               .filter(r => (ahora - r.salio) < limite24h)
               .slice(0, 5);
 
-            // Alternar entre "panel" y "skins" únicamente si está online y hay jugadores conectados
             let vistaRender = "panel";
             if (estaOnline && online > 0) {
               vistaRender = historial.vistaActual === "panel" ? "skins" : "panel";
@@ -491,40 +571,24 @@ jobs:
 
             const recientesMostrar = historial.recientes.slice(0, 4);
 
-            const mapaAvatares = {};
-            const mapaCuerpos = {};
-
-            if (vistaRender === "skins") {
-              const nombresCuerpos = new Set();
-              slotsVisibles.forEach(j => {
-                if (j.anonimo) nombresCuerpos.add("MHF_Steve");
-                else nombresCuerpos.add(j.nombre);
-              });
-              await Promise.all(
-                Array.from(nombresCuerpos).map(async (nombre) => {
-                  mapaCuerpos[nombre] = await descargarCuerpoBase64(nombre, nombre === "MHF_Steve");
-                })
-              );
-            } else {
-              const nombresUnicos = new Set();
-              slotsVisibles.forEach(j => { if (!j.anonimo) nombresUnicos.add(j.nombre); });
+            // Descargar texturas oficiales directo desde Mojang (0 caché)
+            const nombresUnicos = new Set();
+            slotsVisibles.forEach(j => { if (!j.anonimo) nombresUnicos.add(j.nombre); });
+            if (vistaRender === "panel") {
               topRanking.forEach(([nombre]) => nombresUnicos.add(nombre));
               recientesMostrar.forEach(r => nombresUnicos.add(r.nombre));
-              if (slotsVisibles.some(j => j.anonimo)) nombresUnicos.add("MHF_Steve");
-
-              await Promise.all(
-                Array.from(nombresUnicos).map(async (nombre) => {
-                  mapaAvatares[nombre] = await descargarAvatarBase64(nombre, nombre === "MHF_Steve");
-                })
-              );
             }
+            if (slotsVisibles.some(j => j.anonimo)) nombresUnicos.add("MHF_Steve");
 
-            function obtenerAvatar(nombre, anonimo = false) {
-              return anonimo ? (mapaAvatares["MHF_Steve"] || null) : (mapaAvatares[nombre] || null);
-            }
+            const mapaSkinsMojang = {};
+            await Promise.all(
+              Array.from(nombresUnicos).map(async (nombre) => {
+                mapaSkinsMojang[nombre] = await obtenerSkinMojangDirecta(nombre, nombre === "MHF_Steve");
+              })
+            );
 
-            function obtenerCuerpo(nombre, anonimo = false) {
-              return anonimo ? (mapaCuerpos["MHF_Steve"] || null) : (mapaCuerpos[nombre] || null);
+            function obtenerSkin(nombre, anonimo = false) {
+              return anonimo ? (mapaSkinsMojang["MHF_Steve"] || null) : (mapaSkinsMojang[nombre] || null);
             }
 
             const anchoSVG = 900;
@@ -534,6 +598,7 @@ jobs:
             const altoPanel = 328;
 
             let svgCuerpoPrincipal = "";
+            let clipCounter = 0;
 
             if (vistaRender === "skins") {
               const total = slotsVisibles.length;
@@ -551,7 +616,7 @@ jobs:
               const cardH = (areaH - gapY * (filas - 1)) / filas;
 
               const textBlockH = filas === 1 ? 46 : 32;
-              const maxSkinH = Math.max(48, cardH - textBlockH - 12);
+              const maxSkinH = Math.max(48, cardH - textBlockH - 14);
               const maxSkinW = Math.max(24, cardW - 16);
               const skinH = Math.min(maxSkinH, maxSkinW * 2);
               const skinW = skinH * 0.5;
@@ -576,21 +641,18 @@ jobs:
                 const y = areaY + row * (cardH + gapY);
                 const cx = x + cardW / 2;
 
-                const skinX = cx - skinW / 2;
                 const skinY = y + (cardH - textBlockH - skinH) / 2 + 2;
                 const baseY = skinY + skinH;
                 const nameY = y + cardH - (filas === 1 ? 24 : 17);
                 const timeY = y + cardH - (filas === 1 ? 7 : 5);
 
-                const cuerpo = obtenerCuerpo(j.nombre, j.anonimo);
-                const skinTag = cuerpo
-                  ? `<image href="${cuerpo}" x="${skinX.toFixed(1)}" y="${skinY.toFixed(1)}" width="${skinW.toFixed(1)}" height="${skinH.toFixed(1)}" preserveAspectRatio="xMidYMid meet" />`
-                  : `<rect x="${skinX.toFixed(1)}" y="${skinY.toFixed(1)}" width="${skinW.toFixed(1)}" height="${skinH.toFixed(1)}" rx="6" fill="#232936" />`;
+                const skinObj = obtenerSkin(j.nombre, j.anonimo);
+                const cuerpoSvg = renderizarCuerpoSVG(skinObj, cx, skinY, skinH, `body_${clipCounter++}`);
 
                 svgSkinsGrid += `
                   <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${cardW.toFixed(1)}" height="${cardH.toFixed(1)}" rx="7" fill="#161a24" stroke="#252c3b" stroke-width="1.1"/>
-                  <ellipse cx="${cx.toFixed(1)}" cy="${(baseY - 2).toFixed(1)}" rx="${(skinW * 0.55).toFixed(1)}" ry="${(filas === 1 ? 6 : 4)}" fill="#090b10" stroke="#2a3242" stroke-width="0.9" opacity="0.9"/>
-                  ${skinTag}
+                  <ellipse cx="${cx.toFixed(1)}" cy="${(baseY + 1).toFixed(1)}" rx="${(skinW * 0.6).toFixed(1)}" ry="${(filas === 1 ? 5.5 : 3.5)}" fill="#090b10" stroke="#2a3242" stroke-width="0.9" opacity="0.9"/>
+                  ${cuerpoSvg}
                   <text x="${cx.toFixed(1)}" y="${nameY.toFixed(1)}" fill="#f8fafc" font-size="${fontName}" font-weight="800" text-anchor="middle">${esc(j.nombre)}</text>
                   <text x="${cx.toFixed(1)}" y="${timeY.toFixed(1)}" fill="#4ade80" font-size="${fontTime}" font-weight="700" text-anchor="middle">${esc(j.tiempo)}</text>
                 `;
@@ -689,14 +751,13 @@ jobs:
                   const yName = y + cardH * 0.45;
                   const yTime = y + cardH * 0.67;
 
-                  const avatar = obtenerAvatar(j.nombre, j.anonimo);
-                  const avatarTag = avatar
-                    ? `<rect x="${(x + padLeft - 1).toFixed(1)}" y="${(avatarY - 1).toFixed(1)}" width="${avatarSize + 2}" height="${avatarSize + 2}" rx="5" fill="#0b0d12" /><image href="${avatar}" x="${(x + padLeft).toFixed(1)}" y="${avatarY.toFixed(1)}" width="${avatarSize}" height="${avatarSize}" image-rendering="pixelated" />`
-                    : `<rect x="${(x + padLeft).toFixed(1)}" y="${avatarY.toFixed(1)}" width="${avatarSize}" height="${avatarSize}" rx="5" fill="#232936" />`;
+                  const skinObj = obtenerSkin(j.nombre, j.anonimo);
+                  const cabezaSvg = renderizarCabezaSVG(skinObj, x + padLeft, avatarY, avatarSize, `head_c_${clipCounter++}`);
 
                   svgConectados += `
                     <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${cardW.toFixed(1)}" height="${cardH.toFixed(1)}" rx="6" fill="#181c26" stroke="#262e3d" stroke-width="1"/>
-                    ${avatarTag}
+                    <rect x="${(x + padLeft - 1).toFixed(1)}" y="${(avatarY - 1).toFixed(1)}" width="${avatarSize + 2}" height="${avatarSize + 2}" rx="5" fill="#0b0d12" />
+                    ${cabezaSvg}
                     <text x="${textX.toFixed(1)}" y="${yName.toFixed(1)}" fill="#f8fafc" font-size="${fontName}" font-weight="700">${esc(j.nombre)}</text>
                     <text x="${textX.toFixed(1)}" y="${yTime.toFixed(1)}" fill="#94a3b8" font-size="${fontTime}" font-weight="600">${esc(j.tiempo)}</text>
                   `;
@@ -718,19 +779,17 @@ jobs:
                 topRanking.forEach(([nombre, ms], idx) => {
                   const y = yPanels + 46 + idx * 70;
                   const st = estilosTop[idx] || estilosTop[3];
-                  const avatar = obtenerAvatar(nombre, false);
+                  const skinObj = obtenerSkin(nombre, false);
+                  const cabezaSvg = renderizarCabezaSVG(skinObj, 384, y + 13, 40, `head_t_${clipCounter++}`);
                   const textoTiempo = formatearDuracion(ms);
                   const anchoBarraMax = 198;
                   const anchoBarra = Math.max(14, Math.round((ms / maxMs) * anchoBarraMax));
 
-                  const avatarTag = avatar
-                    ? `<rect x="383" y="${y + 12}" width="42" height="42" rx="5" fill="#0d1016" stroke="${idx === 1 ? "#94a3b8" : "#334155"}" stroke-width="1"/><image href="${avatar}" x="384" y="${y + 13}" width="40" height="40" image-rendering="pixelated" />`
-                    : `<rect x="384" y="${y + 13}" width="40" height="40" rx="5" fill="#232936" />`;
-
                   svgTop += `
                     <rect x="338" y="${y}" width="294" height="66" rx="6" fill="${st.bg}" stroke="${st.border}" stroke-width="${idx === 1 ? "1.3" : "1.1"}"/>
                     <text x="346" y="${y + 39}" fill="${st.rankColor}" font-size="16.5" font-weight="800">#0${idx + 1}</text>
-                    ${avatarTag}
+                    <rect x="383" y="${y + 12}" width="42" height="42" rx="5" fill="#0d1016" stroke="${idx === 1 ? "#94a3b8" : "#334155"}" stroke-width="1"/>
+                    ${cabezaSvg}
                     <text x="431" y="${y + 30}" fill="#f8fafc" font-size="16.5" font-weight="700">${esc(nombre)}</text>
                     <text x="625" y="${y + 30}" fill="${idx === 1 ? "#e2e8f0" : "#cbd5e1"}" font-size="14.5" font-weight="600" text-anchor="end">${esc(textoTiempo)}</text>
                     <rect x="431" y="${y + 44}" width="${anchoBarraMax}" height="7" rx="3.5" fill="#0f1218"/>
@@ -745,16 +804,14 @@ jobs:
               } else {
                 recientesMostrar.forEach((r, idx) => {
                   const y = yPanels + 46 + idx * 70;
-                  const avatar = obtenerAvatar(r.nombre, false);
+                  const skinObj = obtenerSkin(r.nombre, false);
+                  const cabezaSvg = renderizarCabezaSVG(skinObj, 650, y + 13, 40, `head_r_${clipCounter++}`);
                   const textoRelativo = formatearRelativo(r.salio, ahora);
-
-                  const avatarTag = avatar
-                    ? `<rect x="649" y="${y + 12}" width="42" height="42" rx="5" fill="#0d1016" stroke="#334155" stroke-width="1"/><image href="${avatar}" x="650" y="${y + 13}" width="40" height="40" image-rendering="pixelated" />`
-                    : `<rect x="650" y="${y + 13}" width="40" height="40" rx="5" fill="#232936" />`;
 
                   svgRecientes += `
                     <rect x="642" y="${y}" width="254" height="66" rx="6" fill="#171b24" stroke="#252c3b" stroke-width="1"/>
-                    ${avatarTag}
+                    <rect x="649" y="${y + 12}" width="42" height="42" rx="5" fill="#0d1016" stroke="#334155" stroke-width="1"/>
+                    ${cabezaSvg}
                     <text x="698" y="${y + 39}" fill="#f8fafc" font-size="16" font-weight="700">${esc(r.nombre)}</text>
                     <text x="890" y="${y + 39}" fill="#94a3b8" font-size="14" font-weight="600" text-anchor="end">${esc(textoRelativo)}</text>
                   `;
@@ -912,5 +969,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add historial.json
-          git diff --staged --quiet || git commit -m "Consulta directa SLP al servidor Minecraft sin caché de API [skip ci]"
+          git diff --staged --quiet || git commit -m "Consultar skins directamente a Mojang Session Server sin caché [skip ci]"
           git push
