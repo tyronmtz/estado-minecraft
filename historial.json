@@ -3,59 +3,62 @@
   "desdeCuando": 1797100149653,
   "alertaId": null,
   "alertaTipo": null,
-  "vistaActual": "skins",
+  "vistaActual": "panel",
   "semanaInicio": 1796623200000,
   "tiempoSemanal": {
-    "EthanMiller": 82136919,
-    "Abi_Avellana": 64520121,
-    "pato1234": 32777627,
-    "tyronmtz": 25078534,
+    "EthanMiller": 82198403,
+    "Abi_Avellana": 64581605,
+    "pato1234": 32839111,
+    "tyronmtz": 25140018,
     "Ceramochis": 31971972,
-    "V4SITO": 8212994,
+    "V4SITO": 8274478,
     "defust": 12745412,
     "Josias1224": 1272947,
     "DoubleDdan": 29071305,
     "FarenAmuch": 5638733,
     "HarielXD": 8989525,
-    "Devilxy": 9054999,
-    "Mikey9082": 5574549
+    "Devilxy": 9116483,
+    "Mikey9082": 5636033
   },
   "activos": {
     "EthanMiller": {
       "inicio": 1797130090465,
-      "ultimaVez": 1797141189781
+      "ultimaVez": 1797141251265
     },
     "Abi_Avellana": {
       "inicio": 1797132788386,
-      "ultimaVez": 1797141189781
+      "ultimaVez": 1797141251265
     },
     "Devilxy": {
       "inicio": 1797133570746,
-      "ultimaVez": 1797141189781
+      "ultimaVez": 1797141251265
     },
     "Mikey9082": {
       "inicio": 1797135615232,
-      "ultimaVez": 1797141189781
+      "ultimaVez": 1797141251265
     },
     "V4SITO": {
       "inicio": 1797137651166,
-      "ultimaVez": 1797141189781
+      "ultimaVez": 1797141251265
     },
     "tyronmtz": {
       "inicio": 1797139275513,
-      "ultimaVez": 1797141189781
+      "ultimaVez": 1797141251265
     },
     "pato1234": {
       "inicio": 1797139511643,
-      "ultimaVez": 1797141189781
+      "ultimaVez": 1797141251265
+    },
+    "Ceramochis": {
+      "inicio": 1797141251265,
+      "ultimaVez": 1797141251265
+    },
+    "Josias1224": {
+      "inicio": 1797141251265,
+      "ultimaVez": 1797141251265
     }
   },
   "recientes": [
-    {
-      "nombre": "Ceramochis",
-      "salio": 1797141189781,
-      "duracionMs": 536614
-    },
     {
       "nombre": "HarielXD",
       "salio": 1797138731085,
