@@ -20,13 +20,13 @@
     "Devilxy": 16318996,
     "Mikey9082": 7676333
   },
-  "activos": {
-    "Abi_Avellana": {
-      "inicio": 1797211098475,
-      "ultimaVez": 1797217450329
-    }
-  },
+  "activos": {},
   "recientes": [
+    {
+      "nombre": "Abi_Avellana",
+      "salio": 1797217512400,
+      "duracionMs": 6413925
+    },
     {
       "nombre": "V4SITO",
       "salio": 1797149949523,
