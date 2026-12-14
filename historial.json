@@ -3,22 +3,22 @@
   "desdeCuando": 1797100149653,
   "alertaId": null,
   "alertaTipo": null,
-  "vistaActual": "panel",
+  "vistaActual": "skins",
   "semanaInicio": 1797228000000,
   "tiempoSemanal": {
-    "Ceramochis": 8831612,
-    "Abi_Avellana": 10803852,
+    "Ceramochis": 8902857,
+    "Abi_Avellana": 10875097,
     "Josias1224": 2163986,
     "pato1234": 1383678
   },
   "activos": {
     "Abi_Avellana": {
       "inicio": 1797225731540,
-      "ultimaVez": 1797238752842
+      "ultimaVez": 1797238824087
     },
     "Ceramochis": {
       "inicio": 1797237792644,
-      "ultimaVez": 1797238752842
+      "ultimaVez": 1797238824087
     }
   },
   "recientes": [
