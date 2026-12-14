@@ -3,7 +3,7 @@
   "desdeCuando": 1797100149653,
   "alertaId": null,
   "alertaTipo": null,
-  "vistaActual": "panel",
+  "vistaActual": "skins",
   "semanaInicio": 1796623200000,
   "tiempoSemanal": {
     "EthanMiller": 90170093,
@@ -20,7 +20,12 @@
     "Devilxy": 16318996,
     "Mikey9082": 7676333
   },
-  "activos": {},
+  "activos": {
+    "EthanMiller": {
+      "inicio": 1797217935814,
+      "ultimaVez": 1797217935814
+    }
+  },
   "recientes": [
     {
       "nombre": "Abi_Avellana",
@@ -31,11 +36,6 @@
       "nombre": "V4SITO",
       "salio": 1797149949523,
       "duracionMs": 12298357
-    },
-    {
-      "nombre": "EthanMiller",
-      "salio": 1797149415801,
-      "duracionMs": 7198400
     },
     {
       "nombre": "Devilxy",
