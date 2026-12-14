@@ -3,10 +3,10 @@
   "desdeCuando": 1797100149653,
   "alertaId": null,
   "alertaTipo": null,
-  "vistaActual": "panel",
+  "vistaActual": "skins",
   "semanaInicio": 1796623200000,
   "tiempoSemanal": {
-    "EthanMiller": 91905729,
+    "EthanMiller": 91977357,
     "Abi_Avellana": 79575001,
     "pato1234": 35908704,
     "tyronmtz": 25801725,
@@ -23,7 +23,7 @@
   "activos": {
     "EthanMiller": {
       "inicio": 1797217935814,
-      "ultimaVez": 1797219671450
+      "ultimaVez": 1797219743078
     }
   },
   "recientes": [
