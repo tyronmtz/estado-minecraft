@@ -3,7 +3,7 @@
   "desdeCuando": 1797100149653,
   "alertaId": null,
   "alertaTipo": null,
-  "vistaActual": "panel",
+  "vistaActual": "skins",
   "semanaInicio": 1797228000000,
   "tiempoSemanal": {
     "Ceramochis": 20513301,
@@ -12,7 +12,12 @@
     "pato1234": 1383678,
     "EthanMiller": 4330065
   },
-  "activos": {},
+  "activos": {
+    "Devilxy": {
+      "inicio": 1797307748786,
+      "ultimaVez": 1797307748786
+    }
+  },
   "recientes": [
     {
       "nombre": "EthanMiller",
