@@ -3,19 +3,19 @@
   "desdeCuando": 1797100149653,
   "alertaId": null,
   "alertaTipo": null,
-  "vistaActual": "skins",
+  "vistaActual": "panel",
   "semanaInicio": 1797228000000,
   "tiempoSemanal": {
     "Ceramochis": 20513301,
     "Abi_Avellana": 11582595,
     "Josias1224": 2163986,
     "pato1234": 1383678,
-    "EthanMiller": 2878753
+    "EthanMiller": 2940873
   },
   "activos": {
     "EthanMiller": {
       "inicio": 1797297370353,
-      "ultimaVez": 1797299469076
+      "ultimaVez": 1797299531196
     }
   },
   "recientes": [
