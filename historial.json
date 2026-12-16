@@ -14,13 +14,13 @@
     "Devilxy": 186368,
     "Mikey9082": 181632
   },
-  "activos": {
-    "Ceramochis": {
-      "inicio": 1797390138190,
-      "ultimaVez": 1797390668784
-    }
-  },
+  "activos": {},
   "recientes": [
+    {
+      "nombre": "Ceramochis",
+      "salio": 1797390730910,
+      "duracionMs": 592720
+    },
     {
       "nombre": "Abi_Avellana",
       "salio": 1797389892684,
