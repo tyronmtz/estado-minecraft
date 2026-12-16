@@ -15,13 +15,13 @@
     "Mikey9082": 181632,
     "tyronmtz": 541366
   },
-  "activos": {
-    "tyronmtz": {
-      "inicio": 1797453971909,
-      "ultimaVez": 1797454513275
-    }
-  },
+  "activos": {},
   "recientes": [
+    {
+      "nombre": "tyronmtz",
+      "salio": 1797454570149,
+      "duracionMs": 598240
+    },
     {
       "nombre": "pato1234",
       "salio": 1797453794924,
