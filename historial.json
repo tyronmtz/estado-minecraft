@@ -14,13 +14,13 @@
     "Devilxy": 186368,
     "Mikey9082": 181632
   },
-  "activos": {
-    "pato1234": {
-      "inicio": 1797452600599,
-      "ultimaVez": 1797453732540
-    }
-  },
+  "activos": {},
   "recientes": [
+    {
+      "nombre": "pato1234",
+      "salio": 1797453794924,
+      "duracionMs": 1194325
+    },
     {
       "nombre": "tyronmtz",
       "salio": 1797399427994,
