@@ -3,7 +3,7 @@
   "desdeCuando": 1797100149653,
   "alertaId": null,
   "alertaTipo": null,
-  "vistaActual": "panel",
+  "vistaActual": "skins",
   "semanaInicio": 1797228000000,
   "tiempoSemanal": {
     "Ceramochis": 29508982,
@@ -15,13 +15,13 @@
     "Mikey9082": 181632,
     "tyronmtz": 541366
   },
-  "activos": {},
+  "activos": {
+    "Ceramochis": {
+      "inicio": 1797467114022,
+      "ultimaVez": 1797467114022
+    }
+  },
   "recientes": [
-    {
-      "nombre": "Ceramochis",
-      "salio": 1797467050060,
-      "duracionMs": 158377
-    },
     {
       "nombre": "pato1234",
       "salio": 1797458115915,
