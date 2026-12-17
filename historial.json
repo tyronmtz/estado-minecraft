@@ -15,13 +15,13 @@
     "Mikey9082": 181632,
     "tyronmtz": 541366
   },
-  "activos": {
-    "Abi_Avellana": {
-      "inicio": 1797491717549,
-      "ultimaVez": 1797496090442
-    }
-  },
+  "activos": {},
   "recientes": [
+    {
+      "nombre": "Abi_Avellana",
+      "salio": 1797496148453,
+      "duracionMs": 4430904
+    },
     {
       "nombre": "pato1234",
       "salio": 1797493330126,
