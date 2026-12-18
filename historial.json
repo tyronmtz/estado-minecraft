@@ -3,7 +3,7 @@
   "desdeCuando": 1797100149653,
   "alertaId": null,
   "alertaTipo": null,
-  "vistaActual": "panel",
+  "vistaActual": "skins",
   "semanaInicio": 1797228000000,
   "tiempoSemanal": {
     "Ceramochis": 36967263,
@@ -15,7 +15,12 @@
     "Mikey9082": 181632,
     "tyronmtz": 541366
   },
-  "activos": {},
+  "activos": {
+    "FarenAmuch": {
+      "inicio": 1797569054985,
+      "ultimaVez": 1797569054985
+    }
+  },
   "recientes": [
     {
       "nombre": "Abi_Avellana",
