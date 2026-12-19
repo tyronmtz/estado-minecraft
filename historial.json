@@ -3,7 +3,7 @@
   "desdeCuando": 1797100149653,
   "alertaId": null,
   "alertaTipo": null,
-  "vistaActual": "panel",
+  "vistaActual": "skins",
   "semanaInicio": 1797228000000,
   "tiempoSemanal": {
     "Ceramochis": 36967263,
@@ -12,14 +12,14 @@
     "pato1234": 6235557,
     "EthanMiller": 8599472,
     "Devilxy": 186368,
-    "Mikey9082": 239222,
+    "Mikey9082": 304859,
     "tyronmtz": 541366,
     "FarenAmuch": 2936694
   },
   "activos": {
     "Mikey9082": {
       "inicio": 1797638895284,
-      "ultimaVez": 1797638952874
+      "ultimaVez": 1797639018511
     }
   },
   "recientes": [
