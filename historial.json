@@ -16,13 +16,13 @@
     "tyronmtz": 541366,
     "FarenAmuch": 2936694
   },
-  "activos": {
-    "Mikey9082": {
-      "inicio": 1797638895284,
-      "ultimaVez": 1797640521011
-    }
-  },
+  "activos": {},
   "recientes": [
+    {
+      "nombre": "Mikey9082",
+      "salio": 1797640576462,
+      "duracionMs": 1681178
+    },
     {
       "nombre": "Abi_Avellana",
       "salio": 1797574151740,
