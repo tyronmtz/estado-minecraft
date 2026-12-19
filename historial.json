@@ -16,13 +16,13 @@
     "tyronmtz": 541366,
     "FarenAmuch": 2936694
   },
-  "activos": {
-    "Ceramochis": {
-      "inicio": 1797650077267,
-      "ultimaVez": 1797651437831
-    }
-  },
+  "activos": {},
   "recientes": [
+    {
+      "nombre": "Ceramochis",
+      "salio": 1797651493447,
+      "duracionMs": 1416180
+    },
     {
       "nombre": "Mikey9082",
       "salio": 1797640576462,
