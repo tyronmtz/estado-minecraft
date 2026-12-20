@@ -3,7 +3,7 @@
   "desdeCuando": 1797100149653,
   "alertaId": null,
   "alertaTipo": null,
-  "vistaActual": "skins",
+  "vistaActual": "panel",
   "semanaInicio": 1797228000000,
   "tiempoSemanal": {
     "Ceramochis": 52308858,
@@ -16,12 +16,12 @@
     "tyronmtz": 541366,
     "FarenAmuch": 2936694,
     "defust": 3774048,
-    "V4SITO": 6673471
+    "V4SITO": 6727313
   },
   "activos": {
     "V4SITO": {
       "inicio": 1797734238753,
-      "ultimaVez": 1797740912224
+      "ultimaVez": 1797740966066
     }
   },
   "recientes": [
