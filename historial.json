@@ -3,7 +3,7 @@
   "desdeCuando": 1797100149653,
   "alertaId": null,
   "alertaTipo": null,
-  "vistaActual": "skins",
+  "vistaActual": "panel",
   "semanaInicio": 1797228000000,
   "tiempoSemanal": {
     "Ceramochis": 49848577,
@@ -17,13 +17,13 @@
     "FarenAmuch": 2936694,
     "defust": 1434816
   },
-  "activos": {
-    "defust": {
-      "inicio": 1797732500625,
-      "ultimaVez": 1797733935441
-    }
-  },
+  "activos": {},
   "recientes": [
+    {
+      "nombre": "defust",
+      "salio": 1797733994928,
+      "duracionMs": 1494303
+    },
     {
       "nombre": "Ceramochis",
       "salio": 1797727595738,
