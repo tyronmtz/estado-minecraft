@@ -3,7 +3,7 @@
   "desdeCuando": 1797100149653,
   "alertaId": null,
   "alertaTipo": null,
-  "vistaActual": "panel",
+  "vistaActual": "skins",
   "semanaInicio": 1797228000000,
   "tiempoSemanal": {
     "Ceramochis": 52308858,
@@ -16,19 +16,20 @@
     "tyronmtz": 541366,
     "FarenAmuch": 2936694,
     "defust": 3774048,
-    "V4SITO": 6607398
+    "V4SITO": 6673471
   },
   "activos": {
     "V4SITO": {
       "inicio": 1797734238753,
-      "ultimaVez": 1797740846151
-    },
-    "defust": {
-      "inicio": 1797738734678,
-      "ultimaVez": 1797740846151
+      "ultimaVez": 1797740912224
     }
   },
   "recientes": [
+    {
+      "nombre": "defust",
+      "salio": 1797740912224,
+      "duracionMs": 2177546
+    },
     {
       "nombre": "Abi_Avellana",
       "salio": 1797740846151,
