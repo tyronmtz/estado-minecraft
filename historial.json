@@ -3,7 +3,7 @@
   "desdeCuando": 1797100149653,
   "alertaId": null,
   "alertaTipo": null,
-  "vistaActual": "skins",
+  "vistaActual": "panel",
   "semanaInicio": 1797228000000,
   "tiempoSemanal": {
     "Ceramochis": 49848577,
@@ -14,12 +14,13 @@
     "Devilxy": 186368,
     "Mikey9082": 1807359,
     "tyronmtz": 541366,
-    "FarenAmuch": 2936694
+    "FarenAmuch": 2936694,
+    "defust": 53889
   },
   "activos": {
     "defust": {
       "inicio": 1797732500625,
-      "ultimaVez": 1797732500625
+      "ultimaVez": 1797732554514
     }
   },
   "recientes": [
