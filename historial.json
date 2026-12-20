@@ -3,7 +3,7 @@
   "desdeCuando": 1797100149653,
   "alertaId": null,
   "alertaTipo": null,
-  "vistaActual": "panel",
+  "vistaActual": "skins",
   "semanaInicio": 1797228000000,
   "tiempoSemanal": {
     "Ceramochis": 49496184,
@@ -16,12 +16,11 @@
     "tyronmtz": 541366,
     "FarenAmuch": 2936694
   },
-  "activos": {},
-  "recientes": [
-    {
-      "nombre": "Ceramochis",
-      "salio": 1797654856250,
-      "duracionMs": 3305284
+  "activos": {
+    "Ceramochis": {
+      "inicio": 1797727165950,
+      "ultimaVez": 1797727165950
     }
-  ]
+  },
+  "recientes": []
 }
