@@ -3,7 +3,7 @@
   "desdeCuando": 1797766272873,
   "alertaId": null,
   "alertaTipo": null,
-  "vistaActual": "panel",
+  "vistaActual": "skins",
   "semanaInicio": 1797228000000,
   "tiempoSemanal": {
     "Ceramochis": 70863274,
@@ -15,21 +15,22 @@
     "Mikey9082": 4640902,
     "tyronmtz": 541366,
     "FarenAmuch": 2936694,
-    "defust": 13809536,
+    "defust": 13931746,
     "V4SITO": 10205734,
     "DoubleDdan": 5465168
   },
   "activos": {
-    "pato1234": {
-      "inicio": 1797823405421,
-      "ultimaVez": 1797827896802
-    },
     "defust": {
       "inicio": 1797823823435,
-      "ultimaVez": 1797827896802
+      "ultimaVez": 1797828019012
     }
   },
   "recientes": [
+    {
+      "nombre": "pato1234",
+      "salio": 1797828019012,
+      "duracionMs": 4613591
+    },
     {
       "nombre": "Abi_Avellana",
       "salio": 1797824132666,
