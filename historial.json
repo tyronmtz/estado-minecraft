@@ -3,10 +3,10 @@
   "desdeCuando": 1797766272873,
   "alertaId": null,
   "alertaTipo": null,
-  "vistaActual": "skins",
+  "vistaActual": "panel",
   "semanaInicio": 1797228000000,
   "tiempoSemanal": {
-    "Ceramochis": 65932582,
+    "Ceramochis": 65996622,
     "Abi_Avellana": 56869150,
     "Josias1224": 2163986,
     "pato1234": 6235557,
@@ -22,7 +22,7 @@
   "activos": {
     "Ceramochis": {
       "inicio": 1797812953605,
-      "ultimaVez": 1797813619859
+      "ultimaVez": 1797813683899
     }
   },
   "recientes": [
