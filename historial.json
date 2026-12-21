@@ -3,21 +3,21 @@
   "desdeCuando": 1797836797679,
   "alertaId": null,
   "alertaTipo": null,
-  "vistaActual": "skins",
+  "vistaActual": "panel",
   "semanaInicio": 1797832800000,
   "tiempoSemanal": {
     "defust": 845346,
-    "Ceramochis": 3479996,
-    "pato1234": 3479996
+    "Ceramochis": 3566786,
+    "pato1234": 3566786
   },
   "activos": {
     "Ceramochis": {
       "inicio": 1797836838824,
-      "ultimaVez": 1797836952352
+      "ultimaVez": 1797837039142
     },
     "pato1234": {
       "inicio": 1797836838824,
-      "ultimaVez": 1797836952352
+      "ultimaVez": 1797837039142
     }
   },
   "recientes": [
