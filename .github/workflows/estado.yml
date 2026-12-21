@@ -2,8 +2,12 @@ name: Actualizar Estado Minecraft
 
 on:
   schedule:
-    - cron: '* * * * *'
+    - cron: '*/5 * * * *'
   workflow_dispatch:
+
+concurrency:
+  group: estado-minecraft
+  cancel-in-progress: false
 
 permissions:
   contents: write
@@ -14,9 +18,16 @@ jobs:
     steps:
       - name: Descargar repositorio e historial
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
 
       - name: Instalar renderizador ligero de imagen
-        run: npm install --no-save @resvg/resvg-js
+        run: |
+          for i in 1 2 3; do
+            npm install --no-save @resvg/resvg-js@2.6.2 && exit 0
+            sleep 5
+          done
+          exit 1
 
       - name: Telemetría directa, renders 3D Mojang en tiempo real y HUD
         env:
@@ -30,6 +41,27 @@ jobs:
           const net = require("net");
           const zlib = require("zlib");
           const { Resvg } = require("@resvg/resvg-js");
+
+          // Reintentos y límite de tiempo para todas las peticiones
+          const fetchOriginal = globalThis.fetch;
+          const esperar = (ms) => new Promise(r => setTimeout(r, ms));
+
+          globalThis.fetch = async (url, opts = {}) => {
+            const esPost = opts.method === "POST";
+            for (let intento = 1; ; intento++) {
+              try {
+                const res = await fetchOriginal(url, { ...opts, signal: AbortSignal.timeout(10000) });
+                // Un POST solo se repite con 429, para no duplicar mensajes
+                const reintentar = res.status === 429 || (!esPost && res.status >= 500);
+                if (!reintentar || intento === 3) return res;
+                const seg = Number(res.headers.get("retry-after")) || intento * 2;
+                await esperar(Math.min(seg, 30) * 1000);
+              } catch (e) {
+                if (esPost || intento === 3) throw e;
+                await esperar(intento * 2000);
+              }
+            }
+          };
 
           function formatearDuracion(ms) {
             const minsTotales = Math.max(1, Math.floor(ms / 60000));
@@ -569,10 +601,16 @@ jobs:
               historial.tiempoSemanal = {};
             }
 
-            const estadoDirecto = await consultarMinecraftDirecto(
-              process.env.SERVER_HOST,
-              process.env.SERVER_PORT
-            );
+            // Hasta 3 intentos antes de dar el servidor por caído
+            let estadoDirecto;
+            for (let i = 0; i < 3; i++) {
+              estadoDirecto = await consultarMinecraftDirecto(
+                process.env.SERVER_HOST,
+                process.env.SERVER_PORT
+              );
+              if (estadoDirecto.online) break;
+              if (i < 2) await esperar(3000);
+            }
 
             const estaOnline = estadoDirecto.online;
             const pingMs = estadoDirecto.pingMs;
@@ -633,8 +671,11 @@ jobs:
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({ content: textoApagado })
                   });
-                  if (resEdit.ok) alertaActualizada = true;
-                } catch (e) {}
+                  // Solo se crea otra alerta si la anterior ya no existe (404)
+                  if (resEdit.status !== 404) alertaActualizada = true;
+                } catch (e) {
+                  alertaActualizada = true;
+                }
               }
 
               if (!alertaActualizada) {
@@ -1139,10 +1180,19 @@ jobs:
             }));
             form.append("files[0]", new Blob([pngBuffer], { type: "image/png" }), "hud.png");
 
-            await fetch(`${process.env.WEBHOOK_URL}/messages/${process.env.MESSAGE_ID}`, {
-              method: "PATCH",
-              body: form
-            });
+            try {
+              const res = await fetch(`${process.env.WEBHOOK_URL}/messages/${process.env.MESSAGE_ID}`, {
+                method: "PATCH",
+                body: form
+              });
+              if (!res.ok) {
+                console.log(`::warning::Discord respondió ${res.status}`);
+                // 401 o 404 significan webhook o ID mal puestos: eso sí debe avisar
+                if (res.status < 500 && res.status !== 429) process.exitCode = 1;
+              }
+            } catch (e) {
+              console.log(`::warning::No se pudo contactar con Discord: ${e.message}`);
+            }
           })();
           EOF
 
@@ -1151,5 +1201,11 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add historial.json
-          git diff --staged --quiet || git commit -m "Render 3D isométrico usando hash directo de Mojang con respaldo pixel-perfect [skip ci]"
-          git push
+          git diff --staged --quiet && exit 0
+          git commit -m "Actualizar historial [skip ci]"
+          for i in 1 2 3; do
+            git pull --rebase -X theirs && git push && exit 0
+            git rebase --abort 2>/dev/null || true
+            sleep 3
+          done
+          exit 1
