@@ -1,26 +1,27 @@
 {
-  "estadoAnterior": true,
-  "desdeCuando": 1797766272873,
-  "alertaId": null,
-  "alertaTipo": null,
-  "vistaActual": "skins",
+  "estadoAnterior": false,
+  "desdeCuando": 1797836178126,
+  "alertaId": "1584464541012721759",
+  "alertaTipo": "offline",
+  "vistaActual": "panel",
   "semanaInicio": 1797832800000,
   "tiempoSemanal": {
     "defust": 845346,
     "Ceramochis": 3366468,
     "pato1234": 3366468
   },
-  "activos": {
-    "pato1234": {
-      "inicio": 1797828262568,
-      "ultimaVez": 1797836120193
-    },
-    "Ceramochis": {
-      "inicio": 1797831496786,
-      "ultimaVez": 1797836120193
-    }
-  },
+  "activos": {},
   "recientes": [
+    {
+      "nombre": "Ceramochis",
+      "salio": 1797836178126,
+      "duracionMs": 4681340
+    },
+    {
+      "nombre": "pato1234",
+      "salio": 1797836178126,
+      "duracionMs": 7915558
+    },
     {
       "nombre": "defust",
       "salio": 1797833957118,
