@@ -3,7 +3,7 @@
   "desdeCuando": 1797848058736,
   "alertaId": null,
   "alertaTipo": null,
-  "vistaActual": "skins",
+  "vistaActual": "panel",
   "semanaInicio": 1797832800000,
   "tiempoSemanal": {
     "defust": 845346,
@@ -14,13 +14,13 @@
     "Abi_Avellana": 6165146,
     "EthanMiller": 2634848
   },
-  "activos": {
-    "EthanMiller": {
-      "inicio": 1797891076165,
-      "ultimaVez": 1797892153432
-    }
-  },
+  "activos": {},
   "recientes": [
+    {
+      "nombre": "EthanMiller",
+      "salio": 1797892240659,
+      "duracionMs": 1164494
+    },
     {
       "nombre": "pato1234",
       "salio": 1797858454863,
