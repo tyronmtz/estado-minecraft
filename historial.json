@@ -3,7 +3,7 @@
   "desdeCuando": 1797848058736,
   "alertaId": null,
   "alertaTipo": null,
-  "vistaActual": "panel",
+  "vistaActual": "skins",
   "semanaInicio": 1797832800000,
   "tiempoSemanal": {
     "defust": 845346,
@@ -13,7 +13,12 @@
     "V4SITO": 9625684,
     "Abi_Avellana": 6165146
   },
-  "activos": {},
+  "activos": {
+    "EthanMiller": {
+      "inicio": 1797873675199,
+      "ultimaVez": 1797873675199
+    }
+  },
   "recientes": [
     {
       "nombre": "pato1234",
