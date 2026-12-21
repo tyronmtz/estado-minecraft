@@ -14,13 +14,13 @@
     "Abi_Avellana": 6165146,
     "EthanMiller": 1557581
   },
-  "activos": {
-    "EthanMiller": {
-      "inicio": 1797873675199,
-      "ultimaVez": 1797875232780
-    }
-  },
+  "activos": {},
   "recientes": [
+    {
+      "nombre": "EthanMiller",
+      "salio": 1797875294581,
+      "duracionMs": 1619382
+    },
     {
       "nombre": "pato1234",
       "salio": 1797858454863,
@@ -40,11 +40,6 @@
       "nombre": "V4SITO",
       "salio": 1797847523281,
       "duracionMs": 2465280
-    },
-    {
-      "nombre": "Abi_Avellana",
-      "salio": 1797844934396,
-      "duracionMs": 6225644
     }
   ]
 }
