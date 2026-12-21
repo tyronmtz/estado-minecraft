@@ -3,36 +3,36 @@
   "desdeCuando": 1797836797679,
   "alertaId": null,
   "alertaTipo": null,
-  "vistaActual": "panel",
+  "vistaActual": "skins",
   "semanaInicio": 1797832800000,
   "tiempoSemanal": {
     "defust": 845346,
-    "Ceramochis": 8880967,
-    "pato1234": 8758216,
-    "Devilxy": 4977269,
-    "V4SITO": 4905600,
-    "Abi_Avellana": 3644571
+    "Ceramochis": 8948042,
+    "pato1234": 8825291,
+    "Devilxy": 5044344,
+    "V4SITO": 4972675,
+    "Abi_Avellana": 3711646
   },
   "activos": {
     "Ceramochis": {
       "inicio": 1797836838824,
-      "ultimaVez": 1797842353323
+      "ultimaVez": 1797842420398
     },
     "Devilxy": {
       "inicio": 1797837376054,
-      "ultimaVez": 1797842353323
+      "ultimaVez": 1797842420398
     },
     "V4SITO": {
       "inicio": 1797837447723,
-      "ultimaVez": 1797842353323
+      "ultimaVez": 1797842420398
     },
     "pato1234": {
       "inicio": 1797837795388,
-      "ultimaVez": 1797842353323
+      "ultimaVez": 1797842420398
     },
     "Abi_Avellana": {
       "inicio": 1797838708752,
-      "ultimaVez": 1797842353323
+      "ultimaVez": 1797842420398
     }
   },
   "recientes": [
