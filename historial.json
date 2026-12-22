@@ -15,13 +15,13 @@
     "EthanMiller": 21951049,
     "tyronmtz": 13604787
   },
-  "activos": {
-    "EthanMiller": {
-      "inicio": 1797969873204,
-      "ultimaVez": 1797970154387
-    }
-  },
+  "activos": {},
   "recientes": [
+    {
+      "nombre": "EthanMiller",
+      "salio": 1797970221206,
+      "duracionMs": 348002
+    },
     {
       "nombre": "pato1234",
       "salio": 1797968536546,
@@ -41,11 +41,6 @@
       "nombre": "Devilxy",
       "salio": 1797923778050,
       "duracionMs": 6661772
-    },
-    {
-      "nombre": "V4SITO",
-      "salio": 1797920312132,
-      "duracionMs": 1276864
     }
   ]
 }
