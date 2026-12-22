@@ -15,13 +15,13 @@
     "EthanMiller": 21669866,
     "tyronmtz": 13604787
   },
-  "activos": {
-    "pato1234": {
-      "inicio": 1797965296744,
-      "ultimaVez": 1797965720642
-    }
-  },
+  "activos": {},
   "recientes": [
+    {
+      "nombre": "pato1234",
+      "salio": 1797965779664,
+      "duracionMs": 482920
+    },
     {
       "nombre": "Ceramochis",
       "salio": 1797933625504,
