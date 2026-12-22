@@ -3,7 +3,7 @@
   "desdeCuando": 1797848058736,
   "alertaId": null,
   "alertaTipo": null,
-  "vistaActual": "skins",
+  "vistaActual": "panel",
   "semanaInicio": 1797832800000,
   "tiempoSemanal": {
     "defust": 845346,
@@ -15,13 +15,13 @@
     "EthanMiller": 21669866,
     "tyronmtz": 13604787
   },
-  "activos": {
-    "pato1234": {
-      "inicio": 1797961234435,
-      "ultimaVez": 1797961334828
-    }
-  },
+  "activos": {},
   "recientes": [
+    {
+      "nombre": "pato1234",
+      "salio": 1797961392085,
+      "duracionMs": 157650
+    },
     {
       "nombre": "Ceramochis",
       "salio": 1797933625504,
@@ -41,11 +41,6 @@
       "nombre": "V4SITO",
       "salio": 1797920312132,
       "duracionMs": 1276864
-    },
-    {
-      "nombre": "EthanMiller",
-      "salio": 1797918208588,
-      "duracionMs": 2533412
     }
   ]
 }
