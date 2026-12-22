@@ -3,7 +3,7 @@
   "desdeCuando": 1797848058736,
   "alertaId": null,
   "alertaTipo": null,
-  "vistaActual": "panel",
+  "vistaActual": "skins",
   "semanaInicio": 1797832800000,
   "tiempoSemanal": {
     "defust": 845346,
@@ -15,13 +15,13 @@
     "EthanMiller": 24052047,
     "tyronmtz": 13604787
   },
-  "activos": {},
+  "activos": {
+    "pato1234": {
+      "inicio": 1797983136181,
+      "ultimaVez": 1797983136181
+    }
+  },
   "recientes": [
-    {
-      "nombre": "pato1234",
-      "salio": 1797982831778,
-      "duracionMs": 116082
-    },
     {
       "nombre": "EthanMiller",
       "salio": 1797980136998,
