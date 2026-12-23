@@ -1,8 +1,8 @@
 {
-  "estadoAnterior": true,
-  "desdeCuando": 1798024037905,
-  "alertaId": "1585252468500078653",
-  "alertaTipo": "online",
+  "estadoAnterior": false,
+  "desdeCuando": 1798024112482,
+  "alertaId": "1585252795517378604",
+  "alertaTipo": "offline",
   "vistaActual": "panel",
   "semanaInicio": 1797832800000,
   "tiempoSemanal": {
