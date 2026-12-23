@@ -3,52 +3,52 @@
   "desdeCuando": 1798001851630,
   "alertaId": null,
   "alertaTipo": null,
-  "vistaActual": "skins",
+  "vistaActual": "panel",
   "semanaInicio": 1797832800000,
   "tiempoSemanal": {
     "defust": 845346,
-    "Ceramochis": 33351028,
-    "pato1234": 41021102,
-    "Devilxy": 20185812,
+    "Ceramochis": 33386605,
+    "pato1234": 41056679,
+    "Devilxy": 20221389,
     "V4SITO": 17910702,
-    "Abi_Avellana": 41932554,
-    "EthanMiller": 38776481,
-    "tyronmtz": 22328998,
-    "FarenAmuch": 12970318,
-    "HarielXD": 132850
+    "Abi_Avellana": 41968131,
+    "EthanMiller": 38812058,
+    "tyronmtz": 22364575,
+    "FarenAmuch": 13005895,
+    "HarielXD": 168427
   },
   "activos": {
     "EthanMiller": {
       "inicio": 1798001894166,
-      "ultimaVez": 1798002158896
+      "ultimaVez": 1798002194473
     },
     "pato1234": {
       "inicio": 1798001894166,
-      "ultimaVez": 1798002158896
+      "ultimaVez": 1798002194473
     },
     "Ceramochis": {
       "inicio": 1798001894166,
-      "ultimaVez": 1798002158896
+      "ultimaVez": 1798002194473
     },
     "Abi_Avellana": {
       "inicio": 1798001894166,
-      "ultimaVez": 1798002158896
+      "ultimaVez": 1798002194473
     },
     "tyronmtz": {
       "inicio": 1798001953939,
-      "ultimaVez": 1798002158896
+      "ultimaVez": 1798002194473
     },
     "HarielXD": {
       "inicio": 1798002026046,
-      "ultimaVez": 1798002158896
+      "ultimaVez": 1798002194473
     },
     "Devilxy": {
       "inicio": 1798002026046,
-      "ultimaVez": 1798002158896
+      "ultimaVez": 1798002194473
     },
     "FarenAmuch": {
       "inicio": 1798002026046,
-      "ultimaVez": 1798002158896
+      "ultimaVez": 1798002194473
     }
   },
   "recientes": [
