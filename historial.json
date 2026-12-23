@@ -1,8 +1,8 @@
 {
-  "estadoAnterior": true,
-  "desdeCuando": 1797848058736,
-  "alertaId": null,
-  "alertaTipo": null,
+  "estadoAnterior": false,
+  "desdeCuando": 1798001133221,
+  "alertaId": "1585156412781363384",
+  "alertaTipo": "offline",
   "vistaActual": "panel",
   "semanaInicio": 1797832800000,
   "tiempoSemanal": {
@@ -16,41 +16,32 @@
     "tyronmtz": 22124041,
     "FarenAmuch": 12837468
   },
-  "activos": {
-    "EthanMiller": {
-      "inicio": 1797986596062,
-      "ultimaVez": 1798001055766
-    },
-    "FarenAmuch": {
-      "inicio": 1797988218298,
-      "ultimaVez": 1798001055766
-    },
-    "tyronmtz": {
-      "inicio": 1797992536512,
-      "ultimaVez": 1798001055766
-    },
-    "Abi_Avellana": {
-      "inicio": 1797994175662,
-      "ultimaVez": 1798001055766
-    },
-    "Ceramochis": {
-      "inicio": 1797997456582,
-      "ultimaVez": 1798001055766
-    },
-    "pato1234": {
-      "inicio": 1797998179029,
-      "ultimaVez": 1798001055766
-    },
-    "V4SITO": {
-      "inicio": 1797998773635,
-      "ultimaVez": 1798001055766
-    }
-  },
+  "activos": {},
   "recientes": [
     {
-      "nombre": "Devilxy",
-      "salio": 1797923778050,
-      "duracionMs": 6661772
+      "nombre": "V4SITO",
+      "salio": 1798001133221,
+      "duracionMs": 2359586
+    },
+    {
+      "nombre": "pato1234",
+      "salio": 1798001133221,
+      "duracionMs": 2954192
+    },
+    {
+      "nombre": "Ceramochis",
+      "salio": 1798001133221,
+      "duracionMs": 3676639
+    },
+    {
+      "nombre": "Abi_Avellana",
+      "salio": 1798001133221,
+      "duracionMs": 6957559
+    },
+    {
+      "nombre": "tyronmtz",
+      "salio": 1798001133221,
+      "duracionMs": 8596709
     }
   ]
 }
