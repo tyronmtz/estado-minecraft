@@ -3,7 +3,7 @@
   "desdeCuando": 1798008138202,
   "alertaId": null,
   "alertaTipo": null,
-  "vistaActual": "panel",
+  "vistaActual": "skins",
   "semanaInicio": 1797832800000,
   "tiempoSemanal": {
     "defust": 845346,
@@ -17,17 +17,17 @@
     "FarenAmuch": 18678192,
     "HarielXD": 4981905
   },
-  "activos": {},
+  "activos": {
+    "FarenAmuch": {
+      "inicio": 1798020316785,
+      "ultimaVez": 1798020316785
+    }
+  },
   "recientes": [
     {
       "nombre": "Devilxy",
       "salio": 1798011572723,
       "duracionMs": 839226
-    },
-    {
-      "nombre": "FarenAmuch",
-      "salio": 1798011572723,
-      "duracionMs": 1099108
     },
     {
       "nombre": "Abi_Avellana",
