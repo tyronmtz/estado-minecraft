@@ -3,43 +3,42 @@
   "desdeCuando": 1797848058736,
   "alertaId": null,
   "alertaTipo": null,
-  "vistaActual": "skins",
+  "vistaActual": "panel",
   "semanaInicio": 1797832800000,
   "tiempoSemanal": {
     "defust": 845346,
     "Ceramochis": 27513247,
-    "pato1234": 32102041,
+    "pato1234": 32160796,
     "Devilxy": 20052962,
     "V4SITO": 15628571,
-    "Abi_Avellana": 32450879,
-    "EthanMiller": 28914631,
+    "Abi_Avellana": 32509634,
+    "EthanMiller": 28973386,
     "tyronmtz": 13604787,
-    "FarenAmuch": 3240348
+    "FarenAmuch": 3299103
   },
   "activos": {
     "EthanMiller": {
       "inicio": 1797986596062,
-      "ultimaVez": 1797991458646
+      "ultimaVez": 1797991517401
     },
     "FarenAmuch": {
       "inicio": 1797988218298,
-      "ultimaVez": 1797991458646
+      "ultimaVez": 1797991517401
     },
     "pato1234": {
       "inicio": 1797988273064,
-      "ultimaVez": 1797991458646
+      "ultimaVez": 1797991517401
     },
     "Abi_Avellana": {
       "inicio": 1797989593578,
-      "ultimaVez": 1797991458646
+      "ultimaVez": 1797991517401
+    },
+    "Ceramochis": {
+      "inicio": 1797991517401,
+      "ultimaVez": 1797991517401
     }
   },
   "recientes": [
-    {
-      "nombre": "Ceramochis",
-      "salio": 1797991393195,
-      "duracionMs": 56575
-    },
     {
       "nombre": "Devilxy",
       "salio": 1797923778050,
