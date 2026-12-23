@@ -3,7 +3,7 @@
   "desdeCuando": 1798008138202,
   "alertaId": null,
   "alertaTipo": null,
-  "vistaActual": "panel",
+  "vistaActual": "skins",
   "semanaInicio": 1797832800000,
   "tiempoSemanal": {
     "defust": 845346,
@@ -17,7 +17,12 @@
     "FarenAmuch": 17393048,
     "HarielXD": 4601399
   },
-  "activos": {},
+  "activos": {
+    "FarenAmuch": {
+      "inicio": 1798009230342,
+      "ultimaVez": 1798009230342
+    }
+  },
   "recientes": [
     {
       "nombre": "Devilxy",
