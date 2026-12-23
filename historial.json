@@ -3,7 +3,7 @@
   "desdeCuando": 1798008138202,
   "alertaId": null,
   "alertaTipo": null,
-  "vistaActual": "panel",
+  "vistaActual": "skins",
   "semanaInicio": 1797832800000,
   "tiempoSemanal": {
     "defust": 845346,
@@ -17,7 +17,12 @@
     "FarenAmuch": 17032263,
     "HarielXD": 3896913
   },
-  "activos": {},
+  "activos": {
+    "EthanMiller": {
+      "inicio": 1798008255222,
+      "ultimaVez": 1798008255222
+    }
+  },
   "recientes": [
     {
       "nombre": "Ceramochis",
